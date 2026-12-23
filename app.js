@@ -797,6 +797,11 @@
     $("mClose").addEventListener("click", closeCard);
     $("modal").addEventListener("click", (e) => { if (e.target.id === "modal") closeCard(); });
     $("mPrint").addEventListener("click", () => state.current && printCards([state.current]));
+    $("mSave").addEventListener("click", () => {
+      // Layout changes are written as they are made; Save writes the current card settings again and confirms.
+      saveSettings(JSON.parse(JSON.stringify(settings())));
+      $("mNote").textContent = "Card layout saved.";
+    });
     $("mFile").addEventListener("change", async (e) => {
       const file = e.target.files[0];
       if (!file || !state.current) return;
