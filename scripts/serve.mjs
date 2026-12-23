@@ -2,7 +2,7 @@
 //   npm start          (reads .env.local; open http://localhost:3000)
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
-import { extname, join, normalize, dirname } from "node:path";
+import { extname, join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import studentsHandler from "../api/students.js";
 import photosHandler from "../api/photos.js";
@@ -20,7 +20,8 @@ const TYPES = {
   ".ico": "image/x-icon",
 };
 // Only these folders/files are ever served as static pages. Data, scripts, lib, db and secrets are not.
-const PUBLIC_FILES = ["index.html", "app.js", "dashboard.js", "log.js", "login.js", "reports.js", "styles.css"];
+// data/students.js is the local roster (git-ignored); served only on this machine's localhost.
+const PUBLIC_FILES = ["index.html", "app.js", "dashboard.js", "log.js", "login.js", "reports.js", "styles.css", "data/students.js"];
 
 const apiRoutes = {
   "/api/students": vercelAdapter(studentsHandler),
@@ -32,7 +33,7 @@ const server = createServer(async (req, res) => {
   if (apiRoutes[path]) return apiRoutes[path](req, res);
 
   const file = path === "/" ? "index.html" : decodeURIComponent(path.slice(1));
-  if (!PUBLIC_FILES.includes(normalize(file)) && !file.startsWith("assets/")) {
+  if (!PUBLIC_FILES.includes(file) && !file.startsWith("assets/")) {
     res.statusCode = 404;
     return res.end("Not found");
   }

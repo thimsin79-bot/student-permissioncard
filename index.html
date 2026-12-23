@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Student ID Cards · Vehicle Permission</title>
   <script>document.documentElement.classList.add("locked");</script>
-  <link rel="stylesheet" href="styles.css?v=15">
+  <link rel="stylesheet" href="styles.css?v=18">
 </head>
 <body>
   <!-- Sign-in screen -->
@@ -142,7 +142,9 @@
   <div id="modal" class="modal" hidden>
     <div class="modal-box">
       <div id="modalCard"></div>
+      <p class="hint small" id="mHint"></p>
       <div class="modal-btns">
+        <button class="btn" id="mSelectAll">Select all parts</button>
         <button class="btn primary" id="mPrint">Print this card</button>
         <button class="btn" id="mEdit">Edit details</button>
         <label class="btn">Upload photo<input type="file" id="mFile" accept="image/*" hidden></label>
@@ -322,7 +324,7 @@
 
   <script src="login.js?v=1"></script>
   <script src="data/students.js"></script>
-  <script src="app.js?v=13"></script>
+  <script src="app.js?v=17"></script>
   <script src="reports.js?v=5"></script>
   <script src="dashboard.js?v=6"></script>
   <script src="log.js?v=1"></script>

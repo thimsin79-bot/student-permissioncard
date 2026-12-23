@@ -39,9 +39,18 @@
     font: '"Khmer OS Battambang", "Leelawadee UI", "Noto Sans Khmer", Arial, sans-serif',
     align: "left",   // text alignment on the card: left | center | right
     photo: { w: 27, h: 34, x: 0, y: 0, side: "right" },   // size and position in mm; side = right | left
-    scale: { logo: 100, titles: 100, details: 100, pledge: 100, sign: 100, photo: 100, stamp: 100 },   // % size of each card part
+    scale: {
+      logo: 100, titles: 100, details: 100, pledge: 100, sign: 100, photo: 100, stamp: 100,   // % size of each card part
+      // each text line (multiplies with its block's size)
+      title: 100, nameKh: 100, nameEn: 100, cls: 100, adm: 100, sex: 100, permit: 100, plate: 100,
+    },
     // (SCALE_FIELDS, defined after DEFAULTS, maps each part to its settings input.)
-    offsets: { logo: { x: 0, y: 0 }, titles: { x: 0, y: 0 }, details: { x: 0, y: 0 }, pledge: { x: 0, y: 0 }, sign: { x: 0, y: 0 }, stamp: { x: 0, y: 0 } },   // mm moved by mouse drag (photo uses photo.x/y)
+    offsets: {
+      logo: { x: 0, y: 0 }, pledge: { x: 0, y: 0 }, sign: { x: 0, y: 0 }, stamp: { x: 0, y: 0 },
+      // each text line of the title and details blocks
+      title: { x: 0, y: 0 }, nameKh: { x: 0, y: 0 }, nameEn: { x: 0, y: 0 }, cls: { x: 0, y: 0 },
+      adm: { x: 0, y: 0 }, sex: { x: 0, y: 0 }, permit: { x: 0, y: 0 }, plate: { x: 0, y: 0 },
+    },   // mm moved by mouse drag (photo uses photo.x/y)
     logo: "",        // data URL; empty = use assets/logo.png
     signature: "",   // data URL; empty = use assets/signature.png
     stamp: "",       // school stamp image (data URL); empty = no stamp on the card
@@ -96,14 +105,14 @@
     root.setProperty("--photo-h", s.photo.h + "mm");
     root.setProperty("--photo-x", s.photo.x + "mm");
     root.setProperty("--photo-y", s.photo.y + "mm");
-    Object.keys(SCALE_FIELDS).forEach((k) => root.setProperty("--s-" + k, String(s.scale[k] / 100)));
+    Object.keys(s.scale).forEach((k) => root.setProperty("--s-" + k, String(s.scale[k] / 100)));
     Object.keys(s.offsets).forEach((k) => {
       root.setProperty("--o-" + k + "-x", s.offsets[k].x + "mm");
       root.setProperty("--o-" + k + "-y", s.offsets[k].y + "mm");
     });
   }
   function readScale() {
-    const out = {};
+    const out = Object.assign({}, state.draft ? state.draft.scale : DEFAULTS.scale); // keep per-line sizes
     Object.keys(SCALE_FIELDS).forEach((k) => { out[k] = clampNum($(SCALE_FIELDS[k]).value, 50, 150, 100); });
     return out;
   }
@@ -154,7 +163,7 @@
     const cfg = settings();
     const logoSrc = cfg.logo || "assets/logo.png";
     const sigSrc = cfg.signature || "assets/signature.png";
-    const plate = s.plate ? '<div>Plate: <b>' + esc(s.plate) + "</b></div>" : "";
+    const plate = s.plate ? '<div data-part="plate">Plate: <b>' + esc(s.plate) + "</b></div>" : "";
     const stamp = s.allowed ? "" : '<div class="stamp">NOT ALLOWED</div>';
     const schoolStamp = cfg.stamp
       ? '<img class="school-stamp" data-part="stamp" alt="" src="' + esc(cfg.stamp) + '" onerror="this.remove()">'
@@ -167,17 +176,17 @@
               '<div class="logo" data-part="logo"><img alt="" src="' + esc(logoSrc) + '" onerror="this.remove()">' +
                 '<div class="logo-txt"><span class="band">' + esc(cfg.schoolName) + "</span>" +
                 '<span class="word">' + esc(cfg.shortName) + "</span></div></div>" +
-              '<div class="titles" data-part="titles">' +
-                '<div class="kh-title">លិខិតអនុញ្ញាត/Permit Card</div>' +
-                '<div class="kh-line">ឈ្មោះ: <b>' + esc(dash(s.nameKh)) + "</b></div>" +
-                '<div class="en-line">Name: <b>' + esc(s.nameEn) + "</b></div>" +
-                '<div class="kh-line small">ថ្នាក់/Class: <b>' + esc(dash(s.gradeLep)) + " / " + esc(dash(s.gradeKep)) + "</b></div>" +
+              '<div class="titles">' +
+                '<div class="kh-title" data-part="title">លិខិតអនុញ្ញាត/Permit Card</div>' +
+                '<div class="kh-line" data-part="nameKh">ឈ្មោះ: <b>' + esc(dash(s.nameKh)) + "</b></div>" +
+                '<div class="en-line" data-part="nameEn">Name: <b>' + esc(s.nameEn) + "</b></div>" +
+                '<div class="kh-line small" data-part="cls">ថ្នាក់/Class: <b>' + esc(dash(s.gradeLep)) + " / " + esc(dash(s.gradeKep)) + "</b></div>" +
               "</div>" +
             "</div>" +
-            '<div class="details" data-part="details">' +
-              '<div class="adm">លេខសម្គាល់ / Admission No: <b>' + esc(s.admission) + "</b></div>" +
-              '<div>ភេទ/Sex: <b>' + esc(dash(s.sexKh)) + "/" + esc(s.sex) + "</b></div>" +
-              '<div>Permit Type: <b>' + esc(s.permission) + "</b></div>" +
+            '<div class="details">' +
+              '<div class="adm" data-part="adm">លេខសម្គាល់ / Admission No: <b>' + esc(s.admission) + "</b></div>" +
+              '<div data-part="sex">ភេទ/Sex: <b>' + esc(dash(s.sexKh)) + "/" + esc(s.sex) + "</b></div>" +
+              '<div data-part="permit">Permit Type: <b>' + esc(s.permission) + "</b></div>" +
               plate +
             "</div>" +
             '<p class="pledge" data-part="pledge">' + esc(cfg.pledge) + "</p>" +
@@ -252,37 +261,134 @@
   }
 
   // ---------- select and move a card part on the card preview ----------
-  // Click a part of the card (logo, title, details, pledge, signature or photo) to select it,
-  // then drag to move it. Positions are saved in Card settings in mm, so printed cards match.
-  (function setupPartDrag() {
+  // ---------- select and move / resize card parts on the card preview ----------
+  // Click a part to select it; Shift+click adds or removes parts; Ctrl+A selects all.
+  // Drag a selected part to move the whole selection. Arrow keys nudge (Shift = bigger step),
+  // + / - resize. Every change is saved in Card settings (mm offsets, % sizes), so prints match.
+  let resetPartSelection = () => {};
+  (function setupPartEditor() {
     const box = $("modalCard");
+    const sel = new Set();
     let drag = null;
+    const MARGIN_MM = 1; // parts must stay this far inside the card edge (just inside the 0.6 mm border)
+    const DEFAULT_HINT = "Click a part to select it · Shift+click adds · Ctrl+A selects all · Arrow keys move (Shift = bigger step) · + / − resize";
+
+    const cardEl = () => box.querySelector(".card");
+    const partEl = (key) => box.querySelector('.card [data-part="' + key + '"]');
+    const allKeys = () => [...box.querySelectorAll(".card [data-part]")].map((el) => el.dataset.part);
+
+    function paintSelection() {
+      box.querySelectorAll(".card [data-part]").forEach((el) => el.classList.toggle("selected", sel.has(el.dataset.part)));
+      $("mHint").textContent = sel.size
+        ? sel.size + " part(s) selected · drag, arrow keys (Shift = bigger step) move · + / − resize"
+        : DEFAULT_HINT;
+    }
+    // Current saved position of a part, in mm.
+    function baseOffset(key) {
+      const cfg = settings();
+      if (key === "photo") return { x: cfg.photo.x, y: cfg.photo.y };
+      const o = cfg.offsets[key] || { x: 0, y: 0 };
+      return { x: o.x, y: o.y };
+    }
+    // Show a position while editing (CSS variables only; nothing is saved yet).
+    function showOffset(key, pos) {
+      const prefix = key === "photo" ? "--photo" : "--o-" + key;
+      const root = document.documentElement.style;
+      root.setProperty(prefix + "-x", pos.x.toFixed(1) + "mm");
+      root.setProperty(prefix + "-y", pos.y.toFixed(1) + "mm");
+    }
+    // True if every given part is still inside the card, with the margin.
+    function groupInside(keys) {
+      const card = cardEl();
+      if (!card) return false;
+      const c = card.getBoundingClientRect();
+      const m = MARGIN_MM / (85.6 / c.width);
+      return keys.every((k) => {
+        const el = partEl(k);
+        if (!el) return true;
+        const r = el.getBoundingClientRect();
+        return r.left >= c.left + m - 0.5 && r.right <= c.right - m + 0.5 &&
+               r.top >= c.top + m - 0.5 && r.bottom <= c.bottom - m + 0.5;
+      });
+    }
+    // Save positions (mm) for several parts in one go.
+    function saveOffsets(map) {
+      const cfg = JSON.parse(JSON.stringify(settings()));
+      Object.keys(map).forEach((k) => {
+        const p = { x: Math.round(map[k].x * 10) / 10, y: Math.round(map[k].y * 10) / 10 };
+        if (k === "photo") { cfg.photo.x = p.x; cfg.photo.y = p.y; } else { cfg.offsets[k] = p; }
+      });
+      saveSettings(cfg);
+      fillPhotoFields(cfg.photo);
+    }
+    function nudge(dxMm, dyMm) {
+      const keys = [...sel];
+      if (!keys.length) return;
+      const before = {};
+      const next = {};
+      keys.forEach((k) => {
+        before[k] = baseOffset(k);
+        next[k] = {
+          x: clampNum(before[k].x + dxMm, -20, 20, before[k].x),
+          y: clampNum(before[k].y + dyMm, -20, 20, before[k].y),
+        };
+        showOffset(k, next[k]);
+      });
+      if (!groupInside(keys)) { keys.forEach((k) => showOffset(k, before[k])); return; } // would leave the card
+      saveOffsets(next);
+    }
+    function resize(delta) {
+      const keys = [...sel];
+      if (!keys.length) return;
+      const before = JSON.parse(JSON.stringify(settings()));
+      const cfg = JSON.parse(JSON.stringify(before));
+      keys.forEach((k) => { cfg.scale[k] = clampNum(cfg.scale[k] + delta, 50, 150, cfg.scale[k]); });
+      saveSettings(cfg); // applies the new sizes to the card
+      if (!groupInside(keys)) { saveSettings(before); return; } // would leave the card: undo
+      fillScaleFields(cfg.scale);
+    }
+    function selectAll() {
+      sel.clear();
+      allKeys().forEach((k) => sel.add(k));
+      paintSelection();
+    }
+    resetPartSelection = () => { sel.clear(); };
 
     box.addEventListener("pointerdown", (e) => {
-      const card = box.querySelector(".card");
+      const card = cardEl();
       if (!card) return;
-      box.querySelectorAll(".card [data-part].selected").forEach((p) => p.classList.remove("selected"));
       const el = e.target.closest(".card [data-part]");
-      if (!el) return;
+      if (!el) {
+        if (!e.shiftKey) { sel.clear(); paintSelection(); }
+        return;
+      }
       e.preventDefault();
-      el.classList.add("selected");
       const key = el.dataset.part;
-      const cfg = settings();
-      const start = key === "photo" ? cfg.photo : cfg.offsets[key];
+      if (e.shiftKey || e.ctrlKey || e.metaKey) {
+        if (sel.has(key)) sel.delete(key); else sel.add(key);
+        paintSelection();
+        return;
+      }
+      if (!sel.has(key)) { sel.clear(); sel.add(key); }
+      paintSelection();
+
+      // Start dragging the whole selection; it may move only as far as every part can stay inside the card.
       const cardBox = card.getBoundingClientRect();
-      const partBox = el.getBoundingClientRect();
       const mmPerPx = 85.6 / cardBox.width;
-      const margin = 2 / mmPerPx; // keep each part 2 mm inside the card edge, in px
-      drag = {
-        key, el, pointerId: e.pointerId,
-        x0: e.clientX, y0: e.clientY,
-        sx: start.x, sy: start.y,
-        mmPerPx,
-        // How far the part may move (px) before it would leave the card.
-        minDx: cardBox.left + margin - partBox.left, maxDx: cardBox.right - margin - partBox.right,
-        minDy: cardBox.top + margin - partBox.top, maxDy: cardBox.bottom - margin - partBox.bottom,
-        nx: undefined, ny: undefined,
-      };
+      const m = MARGIN_MM / mmPerPx;
+      let minDx = -Infinity, maxDx = Infinity, minDy = -Infinity, maxDy = Infinity;
+      const base = {};
+      [...sel].forEach((k) => {
+        const pe = partEl(k);
+        if (!pe) return;
+        const r = pe.getBoundingClientRect();
+        minDx = Math.max(minDx, cardBox.left + m - r.left);
+        maxDx = Math.min(maxDx, cardBox.right - m - r.right);
+        minDy = Math.max(minDy, cardBox.top + m - r.top);
+        maxDy = Math.min(maxDy, cardBox.bottom - m - r.bottom);
+        base[k] = baseOffset(k);
+      });
+      drag = { keys: Object.keys(base), base, x0: e.clientX, y0: e.clientY, mmPerPx, minDx, maxDx, minDy, maxDy, pointerId: e.pointerId, el, moved: false, result: null };
       el.setPointerCapture(e.pointerId);
     });
 
@@ -290,13 +396,17 @@
       if (!drag) return;
       const dx = clampNum(e.clientX - drag.x0, drag.minDx, drag.maxDx, 0);
       const dy = clampNum(e.clientY - drag.y0, drag.minDy, drag.maxDy, 0);
-      drag.nx = clampNum(drag.sx + dx * drag.mmPerPx, -20, 20, drag.sx);
-      drag.ny = clampNum(drag.sy + dy * drag.mmPerPx, -20, 20, drag.sy);
-      // Photo uses --photo-x/-y; other parts use --o-<part>-x/-y (set in applySettings).
-      const prefix = drag.key === "photo" ? "--photo" : "--o-" + drag.key;
-      const root = document.documentElement.style;
-      root.setProperty(prefix + "-x", drag.nx.toFixed(1) + "mm");
-      root.setProperty(prefix + "-y", drag.ny.toFixed(1) + "mm");
+      if (dx || dy) drag.moved = true;
+      drag.result = {};
+      drag.keys.forEach((k) => {
+        const b = drag.base[k];
+        const p = {
+          x: clampNum(b.x + dx * drag.mmPerPx, -20, 20, b.x),
+          y: clampNum(b.y + dy * drag.mmPerPx, -20, 20, b.y),
+        };
+        drag.result[k] = p;
+        showOffset(k, p);
+      });
     });
 
     function endDrag(e, cancelled) {
@@ -304,20 +414,31 @@
       const d = drag;
       drag = null;
       try { d.el.releasePointerCapture(d.pointerId); } catch (err) { /* already released */ }
-      if (cancelled || d.nx === undefined) return applySettings(); // click only, or cancelled: keep saved position
-      const cfg = JSON.parse(JSON.stringify(settings()));
-      const pos = { x: Math.round(d.nx * 10) / 10, y: Math.round(d.ny * 10) / 10 };
-      if (d.key === "photo") {
-        cfg.photo.x = pos.x;
-        cfg.photo.y = pos.y;
-      } else {
-        cfg.offsets[d.key] = pos;
-      }
-      saveSettings(cfg);
-      if (d.key === "photo") fillPhotoFields(cfg.photo);
+      if (cancelled || !d.moved || !d.result) return applySettings(); // click only, or cancelled: keep saved positions
+      saveOffsets(d.result);
     }
     box.addEventListener("pointerup", (e) => endDrag(e, false));
     box.addEventListener("pointercancel", (e) => endDrag(e, true));
+
+    $("mSelectAll").addEventListener("click", selectAll);
+    document.addEventListener("keydown", (e) => {
+      if ($("modal").hidden) return;
+      if (e.target && /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "a") { e.preventDefault(); selectAll(); return; }
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      const step = e.shiftKey ? 2 : 0.5;
+      const moves = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] };
+      if (moves[e.key]) {
+        if (!sel.size) return;
+        e.preventDefault();
+        nudge(moves[e.key][0], moves[e.key][1]);
+      } else if (e.key === "+" || e.key === "=") {
+        if (sel.size) { e.preventDefault(); resize(5); }
+      } else if (e.key === "-" || e.key === "_") {
+        if (sel.size) { e.preventDefault(); resize(-5); }
+      }
+    });
+    paintSelection();
   })();
 
   // ---------- student preview modal ----------
@@ -326,6 +447,7 @@
     if (!s) return;
     state.current = s;
     $("modalCard").innerHTML = cardHTML(s);
+    resetPartSelection();
     const notes = [];
     if (needsPlate(s)) notes.push("No plate number on file for this motorbike.");
     if (s.dropOutInOldSheet) notes.push("Marked Drop Out in the older sheet — please confirm.");
@@ -550,6 +672,10 @@
     let admission = $("eAdm").value.trim();
     if (/^\d+$/.test(admission)) admission = admission.padStart(6, "0");
     if (!admission) return err("Admission No. is required.");
+    const clash = ROSTER.find((s) => s.admission === admission && s.id !== padded);
+    if (clash) return err("Admission No. " + admission + " is already used by " + clash.nameEn + " (ID " + clash.id + ").");
+    const rawPhone = $("ePhone").value.trim();
+    if (rawPhone && rawPhone.replace(/\D/g, "").length < 8) return err("Parent phone needs at least 8 digits, or leave it blank.");
     if (!nameEn) return err("English name is required.");
     const sex = $("eSex").value;
     const permission = $("ePerm").value;
