@@ -5,3 +5,6 @@ node_modules
 .env*
 .neon
 .vercel
+tools/
+neon.ts
+.env.example
