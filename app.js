@@ -201,6 +201,65 @@
     $("selAll").checked = list.length > 0 && list.every((s) => state.selected.has(s.id));
   }
 
+  // ---------- select and drag the photo on the card preview ----------
+  // Click the photo to select it, then drag to move it. The position is saved in
+  // Card settings (photo x/y, in mm) so the printed cards use the same place.
+  (function setupPhotoDrag() {
+    const box = $("modalCard");
+    let drag = null;
+
+    box.addEventListener("pointerdown", (e) => {
+      const card = box.querySelector(".card");
+      if (!card) return;
+      box.querySelectorAll(".card .photo.selected").forEach((p) => p.classList.remove("selected"));
+      const photo = e.target.closest(".card .photo");
+      if (!photo) return;
+      e.preventDefault();
+      photo.classList.add("selected");
+      const cfg = settings();
+      const cardBox = card.getBoundingClientRect();
+      const photoBox = photo.getBoundingClientRect();
+      const mmPerPx = 85.6 / cardBox.width;
+      const margin = 2 / mmPerPx; // keep the photo 2 mm inside the card edge, in px
+      drag = {
+        x0: e.clientX, y0: e.clientY,
+        sx: cfg.photo.x, sy: cfg.photo.y,
+        mmPerPx,
+        // How far the photo may move (px) before it would leave the card.
+        minDx: cardBox.left + margin - photoBox.left, maxDx: cardBox.right - margin - photoBox.right,
+        minDy: cardBox.top + margin - photoBox.top, maxDy: cardBox.bottom - margin - photoBox.bottom,
+        photo, pointerId: e.pointerId, nx: undefined, ny: undefined,
+      };
+      photo.setPointerCapture(e.pointerId);
+    });
+
+    box.addEventListener("pointermove", (e) => {
+      if (!drag) return;
+      const dx = clampNum(e.clientX - drag.x0, drag.minDx, drag.maxDx, 0);
+      const dy = clampNum(e.clientY - drag.y0, drag.minDy, drag.maxDy, 0);
+      drag.nx = clampNum(drag.sx + dx * drag.mmPerPx, -20, 20, drag.sx);
+      drag.ny = clampNum(drag.sy + dy * drag.mmPerPx, -20, 20, drag.sy);
+      const root = document.documentElement.style;
+      root.setProperty("--photo-x", drag.nx.toFixed(1) + "mm");
+      root.setProperty("--photo-y", drag.ny.toFixed(1) + "mm");
+    });
+
+    function endDrag(e, cancelled) {
+      if (!drag) return;
+      const d = drag;
+      drag = null;
+      try { d.photo.releasePointerCapture(d.pointerId); } catch (err) { /* already released */ }
+      if (cancelled || d.nx === undefined) return applySettings(); // click only, or cancelled: keep saved position
+      const cfg = settings();
+      cfg.photo.x = Math.round(d.nx * 10) / 10;
+      cfg.photo.y = Math.round(d.ny * 10) / 10;
+      saveSettings(cfg);
+      fillPhotoFields(cfg.photo);
+    }
+    box.addEventListener("pointerup", (e) => endDrag(e, false));
+    box.addEventListener("pointercancel", (e) => endDrag(e, true));
+  })();
+
   // ---------- student preview modal ----------
   function openCard(id) {
     const s = ROSTER.find((x) => x.id === id);

@@ -157,6 +157,9 @@ code { background: #eef2f7; padding: 1px 5px; border-radius: 4px; }
 }
 .card .photo .initials { font-size: 13pt; font-weight: 700; color: #6b7c93; }
 .card .photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+#modalCard .card .photo { cursor: move; touch-action: none; user-select: none; }
+#modalCard .card .photo.selected { outline: 0.5mm dashed #2b6cb0; outline-offset: 1mm; }
+@media print { .card .photo.selected { outline: none; } }
 
 .card.blocked { border-color: var(--danger); }
 .stamp {
