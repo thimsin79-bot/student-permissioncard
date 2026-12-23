@@ -39,13 +39,14 @@
     font: '"Khmer OS Battambang", "Leelawadee UI", "Noto Sans Khmer", Arial, sans-serif',
     align: "left",   // text alignment on the card: left | center | right
     photo: { w: 27, h: 34, x: 0, y: 0, side: "right" },   // size and position in mm; side = right | left
-    scale: { logo: 100, titles: 100, details: 100, pledge: 100, sign: 100, photo: 100 },   // % size of each card part
+    scale: { logo: 100, titles: 100, details: 100, pledge: 100, sign: 100, photo: 100, stamp: 100 },   // % size of each card part
     // (SCALE_FIELDS, defined after DEFAULTS, maps each part to its settings input.)
-    offsets: { logo: { x: 0, y: 0 }, titles: { x: 0, y: 0 }, details: { x: 0, y: 0 }, pledge: { x: 0, y: 0 }, sign: { x: 0, y: 0 } },   // mm moved by mouse drag (photo uses photo.x/y)
+    offsets: { logo: { x: 0, y: 0 }, titles: { x: 0, y: 0 }, details: { x: 0, y: 0 }, pledge: { x: 0, y: 0 }, sign: { x: 0, y: 0 }, stamp: { x: 0, y: 0 } },   // mm moved by mouse drag (photo uses photo.x/y)
     logo: "",        // data URL; empty = use assets/logo.png
     signature: "",   // data URL; empty = use assets/signature.png
+    stamp: "",       // school stamp image (data URL); empty = no stamp on the card
   };
-  const SCALE_FIELDS = { logo: "sScaleLogo", titles: "sScaleTitles", details: "sScaleDetails", pledge: "sScalePledge", sign: "sScaleSign", photo: "sScalePhoto" };
+  const SCALE_FIELDS = { logo: "sScaleLogo", titles: "sScaleTitles", details: "sScaleDetails", pledge: "sScalePledge", sign: "sScaleSign", photo: "sScalePhoto", stamp: "sScaleStamp" };
 
   const state = { q: "", grade: "", perm: "", status: "", sex: "", selected: new Set(), current: null, draft: null };
   const $ = (id) => document.getElementById(id);
@@ -155,6 +156,9 @@
     const sigSrc = cfg.signature || "assets/signature.png";
     const plate = s.plate ? '<div>Plate: <b>' + esc(s.plate) + "</b></div>" : "";
     const stamp = s.allowed ? "" : '<div class="stamp">NOT ALLOWED</div>';
+    const schoolStamp = cfg.stamp
+      ? '<img class="school-stamp" data-part="stamp" alt="" src="' + esc(cfg.stamp) + '" onerror="this.remove()">'
+      : "";
     return (
       '<article class="card' + (s.allowed ? "" : " blocked") + '">' +
         '<div class="card-main' + (cfg.photo.side === "left" ? " photo-left" : "") + '">' +
@@ -183,7 +187,7 @@
           '<div class="photo" data-part="photo"><span class="initials">' + esc(initials(s.nameEn)) + "</span>" +
             '<img alt="" src="' + esc(photoSrc(s)) + '" onerror="this.remove()"></div>' +
         "</div>" +
-        stamp +
+        schoolStamp + stamp +
       "</article>"
     );
   }
@@ -394,6 +398,7 @@
     const show = (src, fallback) => src ? '<img src="' + esc(src) + '" alt="">' : '<span class="muted">' + esc(fallback) + "</span>";
     $("pLogo").innerHTML = show(d.logo, "Built-in text logo (or assets/logo.png)");
     $("pSig").innerHTML = show(d.signature, "No signature (or assets/signature.png)");
+    $("pStamp").innerHTML = show(d.stamp, "No stamp");
   }
 
   function readSettingsForm() {
@@ -717,6 +722,7 @@
     });
     $("rLogo").addEventListener("click", () => { state.draft.logo = ""; renderUploadPreviews(); });
     $("rSig").addEventListener("click", () => { state.draft.signature = ""; renderUploadPreviews(); });
+    $("rStamp").addEventListener("click", () => { state.draft.stamp = ""; renderUploadPreviews(); });
     $("fLogo").addEventListener("change", async (e) => {
       const file = e.target.files[0];
       if (!file) return;
@@ -729,6 +735,13 @@
       if (!file) return;
       try { state.draft.signature = await resizeKeep(file, 400); renderUploadPreviews(); }
       catch (err) { $("sNote").textContent = "Could not read the signature file. Try PNG or JPG."; }
+      finally { e.target.value = ""; }
+    });
+    $("fStamp").addEventListener("change", async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      try { state.draft.stamp = await resizeKeep(file, 400); renderUploadPreviews(); }
+      catch (err) { $("sNote").textContent = "Could not read the stamp file. Try PNG or JPG."; }
       finally { e.target.value = ""; }
     });
 

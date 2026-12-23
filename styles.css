@@ -168,6 +168,13 @@ code { background: #eef2f7; padding: 1px 5px; border-radius: 4px; }
 .card .pledge { transform: translate(var(--o-pledge-x, 0mm), var(--o-pledge-y, 0mm)); }
 .card .sign { transform: translate(var(--o-sign-x, 0mm), var(--o-sign-y, 0mm)); }
 
+/* School stamp image: placed over the card, multiply blend hides a white background. */
+.card .school-stamp {
+  position: absolute; left: 0; bottom: 0; width: 13mm; max-height: 13mm; object-fit: contain;
+  mix-blend-mode: multiply; opacity: .92; pointer-events: auto;
+  transform: translate(var(--o-stamp-x, 0mm), var(--o-stamp-y, 0mm)); zoom: var(--s-stamp, 1);
+}
+
 /* Per-part size from Card settings (CSS variables --s-logo, --s-titles, ... set in app.js). */
 .card .logo { zoom: var(--s-logo, 1); }
 .card .titles { zoom: var(--s-titles, 1); }

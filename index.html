@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Student ID Cards · Vehicle Permission</title>
   <script>document.documentElement.classList.add("locked");</script>
-  <link rel="stylesheet" href="styles.css?v=12">
+  <link rel="stylesheet" href="styles.css?v=14">
 </head>
 <body>
   <!-- Sign-in screen -->
@@ -258,6 +258,7 @@
         <label>Size: pledge (%)<input id="sScalePledge" type="number" step="5" min="50" max="150"></label>
         <label>Size: signature (%)<input id="sScaleSign" type="number" step="5" min="50" max="150"></label>
         <label>Size: photo (%)<input id="sScalePhoto" type="number" step="5" min="50" max="150"></label>
+        <label>Size: stamp (%)<input id="sScaleStamp" type="number" step="5" min="50" max="150"></label>
         <div class="full font-preview" id="sFontPreview">ខ្មែរ · Khmer 0123456789 · Sample Name</div>
       </div>
       <div class="upl-grid">
@@ -275,6 +276,14 @@
           <div class="upl-btns">
             <label class="btn">Upload signature<input type="file" id="fSig" accept="image/*" hidden></label>
             <button class="btn ghost" id="rSig">Remove</button>
+          </div>
+        </div>
+        <div class="upl">
+          <b>School stamp</b>
+          <div class="prev" id="pStamp"></div>
+          <div class="upl-btns">
+            <label class="btn">Upload stamp<input type="file" id="fStamp" accept="image/*" hidden></label>
+            <button class="btn ghost" id="rStamp">Remove</button>
           </div>
         </div>
       </div>
@@ -313,7 +322,7 @@
 
   <script src="login.js?v=1"></script>
   <script src="data/students.js"></script>
-  <script src="app.js?v=11"></script>
+  <script src="app.js?v=12"></script>
   <script src="reports.js?v=5"></script>
   <script src="dashboard.js?v=6"></script>
   <script src="log.js?v=1"></script>
