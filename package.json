@@ -1,0 +1,20 @@
+{
+  "name": "student-permission-card",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Student ID / vehicle permission card app with a Neon Postgres backend",
+  "scripts": {
+    "build": "node scripts/build-check.mjs",
+    "start": "node --env-file-if-exists=.env.local scripts/serve.mjs",
+    "test": "node --env-file-if-exists=.env.local scripts/selftest.mjs",
+    "db:schema": "node --env-file-if-exists=.env.local scripts/apply-schema.mjs"
+  },
+  "dependencies": {
+    "@aws-sdk/client-s3": "^3.1196.0",
+    "@aws-sdk/s3-request-presigner": "^3.1196.0",
+    "@neon/config": "^1.19.0",
+    "@neon/env": "^2.1.32",
+    "@neondatabase/serverless": "^1.2.2"
+  }
+}

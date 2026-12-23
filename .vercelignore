@@ -1,3 +1,4 @@
 data/students.js
 *.xlsx
 photos/
+node_modules

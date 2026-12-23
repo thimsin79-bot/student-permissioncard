@@ -58,3 +58,34 @@ committed or published. Share the app code, not the data.
 - Print logs, settings, manual entries and photos are stored in the browser's local
   storage, so they are per browser and per address.
 - Print counts are recorded when Print is pressed, even if the print dialog is cancelled.
+
+## Database (Neon Postgres) — prepared, not yet connected to the app
+
+The database layer is in place. The browser app still keeps its data in the browser until
+its data layer is switched to the API routes below.
+
+Files:
+
+```
+db/schema.sql              Tables: students, print_events, activity_log
+lib/db.js                  Neon connection, validation, shared helpers
+api/students.js            GET / POST / DELETE students      (/api/students)
+api/prints.js              GET / POST print events           (/api/prints)
+api/log.js                 GET / POST / DELETE activity log  (/api/log)
+scripts/import-roster.mjs  Load data/students.js into the database
+.env.example               Environment variable template
+```
+
+Setup:
+
+1. Create a Neon project and copy its connection string.
+2. Run `db/schema.sql` in the Neon SQL editor.
+3. Set two environment variables, in Vercel (Project Settings > Environment Variables) and
+   locally in `.env.local` (never commit these):
+   - `DATABASE_URL`: the Neon connection string.
+   - `API_TOKEN`: a long random secret. Every API route refuses requests without
+     `Authorization: Bearer <API_TOKEN>`. If it is not set, all routes refuse.
+4. Load the roster: `DATABASE_URL=... node scripts/import-roster.mjs`.
+
+Before the app uses the API in the browser, a safer sign-in than a token in the page is needed
+(for example server-side sessions), because the browser must not hold `API_TOKEN`.

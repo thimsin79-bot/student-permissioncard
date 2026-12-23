@@ -14,3 +14,6 @@ desktop.ini
 __pycache__/
 
 .vercel
+node_modules/
+.neon
+.env.local
