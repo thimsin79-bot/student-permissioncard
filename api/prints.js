@@ -1,9 +1,10 @@
-import { db, authorized } from "../lib/db.js";
+import { db } from "../lib/db.js";
+import { authorized } from "../lib/auth.js";
 
 const MAX_IDS = 500;
 
 export default async function handler(req, res) {
-  if (!authorized(req)) return res.status(401).json({ error: "Not authorized" });
+  if (!(await authorized(req))) return res.status(401).json({ error: "Not authorized" });
   try {
     const sql = db();
 

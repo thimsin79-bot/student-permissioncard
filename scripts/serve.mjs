@@ -6,6 +6,8 @@ import { extname, join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import studentsHandler from "../api/students.js";
 import photosHandler from "../api/photos.js";
+import authHandler from "../api/auth.js";
+import healthHandler from "../api/health.js";
 import { vercelAdapter } from "./vercel-adapter.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -26,6 +28,8 @@ const PUBLIC_FILES = ["index.html", "app.js", "dashboard.js", "log.js", "login.j
 const apiRoutes = {
   "/api/students": vercelAdapter(studentsHandler),
   "/api/photos": vercelAdapter(photosHandler),
+  "/api/auth": vercelAdapter(authHandler),
+  "/api/health": vercelAdapter(healthHandler),
 };
 
 const server = createServer(async (req, res) => {

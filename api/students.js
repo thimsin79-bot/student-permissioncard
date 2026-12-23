@@ -1,7 +1,8 @@
-import { db, toStudent, cleanStudent, saveStudent, authorized } from "../lib/db.js";
+import { db, toStudent, cleanStudent, saveStudent } from "../lib/db.js";
+import { authorized } from "../lib/auth.js";
 
 export default async function handler(req, res) {
-  if (!authorized(req)) return res.status(401).json({ error: "Not authorized" });
+  if (!(await authorized(req))) return res.status(401).json({ error: "Not authorized" });
   try {
     const sql = db();
 

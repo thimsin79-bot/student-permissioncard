@@ -1,4 +1,4 @@
-import { authorized } from "../lib/db.js";
+import { authorized } from "../lib/auth.js";
 import { putPhotoDataUrl, photoUrl, deletePhoto } from "../lib/storage.js";
 
 // /api/photos?id=0001
@@ -6,7 +6,7 @@ import { putPhotoDataUrl, photoUrl, deletePhoto } from "../lib/storage.js";
 //   GET    ?id=                -> redirect to a short-lived signed link
 //   DELETE ?id=                -> remove the photo
 export default async function handler(req, res) {
-  if (!authorized(req)) return res.status(401).json({ error: "Not authorized" });
+  if (!(await authorized(req))) return res.status(401).json({ error: "Not authorized" });
   try {
     if (req.method === "POST") {
       const id = String(req.body?.id || "").trim();

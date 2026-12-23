@@ -354,7 +354,7 @@
       allKeys().forEach((k) => sel.add(k));
       paintSelection();
     }
-    resetPartSelection = () => { sel.clear(); };
+    resetPartSelection = () => { sel.clear(); paintSelection(); };
 
     box.addEventListener("pointerdown", (e) => {
       const card = cardEl();
