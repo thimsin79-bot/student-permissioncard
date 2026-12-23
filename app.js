@@ -175,7 +175,7 @@
               "</div>" +
             "</div>" +
             '<div class="details" data-part="details">' +
-              '<div>លេខសម្គាល់ / Admission No: <b>' + esc(s.admission) + "</b></div>" +
+              '<div class="adm">លេខសម្គាល់ / Admission No: <b>' + esc(s.admission) + "</b></div>" +
               '<div>ភេទ/Sex: <b>' + esc(dash(s.sexKh)) + "/" + esc(s.sex) + "</b></div>" +
               '<div>Permit Type: <b>' + esc(s.permission) + "</b></div>" +
               plate +
