@@ -157,9 +157,16 @@ code { background: #eef2f7; padding: 1px 5px; border-radius: 4px; }
 }
 .card .photo .initials { font-size: 13pt; font-weight: 700; color: #6b7c93; }
 .card .photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-#modalCard .card .photo { cursor: move; touch-action: none; user-select: none; }
-#modalCard .card .photo.selected { outline: 0.5mm dashed #2b6cb0; outline-offset: 1mm; }
-@media print { .card .photo.selected { outline: none; } }
+#modalCard .card [data-part] { cursor: move; touch-action: none; user-select: none; }
+#modalCard .card [data-part].selected { outline: 0.5mm dashed #2b6cb0; outline-offset: 1mm; }
+@media print { .card [data-part].selected { outline: none; } }
+
+/* Mouse-moved offsets for text and logo/signature parts (CSS variables set in app.js). */
+.card .logo { transform: translate(var(--o-logo-x, 0mm), var(--o-logo-y, 0mm)); }
+.card .titles { transform: translate(var(--o-titles-x, 0mm), var(--o-titles-y, 0mm)); }
+.card .details { transform: translate(var(--o-details-x, 0mm), var(--o-details-y, 0mm)); }
+.card .pledge { transform: translate(var(--o-pledge-x, 0mm), var(--o-pledge-y, 0mm)); }
+.card .sign { transform: translate(var(--o-sign-x, 0mm), var(--o-sign-y, 0mm)); }
 
 /* Per-part size from Card settings (CSS variables --s-logo, --s-titles, ... set in app.js). */
 .card .logo { zoom: var(--s-logo, 1); }

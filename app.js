@@ -41,6 +41,7 @@
     photo: { w: 27, h: 34, x: 0, y: 0, side: "right" },   // size and position in mm; side = right | left
     scale: { logo: 100, titles: 100, details: 100, pledge: 100, sign: 100, photo: 100 },   // % size of each card part
     // (SCALE_FIELDS, defined after DEFAULTS, maps each part to its settings input.)
+    offsets: { logo: { x: 0, y: 0 }, titles: { x: 0, y: 0 }, details: { x: 0, y: 0 }, pledge: { x: 0, y: 0 }, sign: { x: 0, y: 0 } },   // mm moved by mouse drag (photo uses photo.x/y)
     logo: "",        // data URL; empty = use assets/logo.png
     signature: "",   // data URL; empty = use assets/signature.png
   };
@@ -67,9 +68,14 @@
       settingsCache = Object.assign({}, DEFAULTS, saved, {
         photo: Object.assign({}, DEFAULTS.photo, saved.photo || {}),
         scale: Object.assign({}, DEFAULTS.scale, saved.scale || {}),
+        offsets: Object.assign({}, DEFAULTS.offsets, saved.offsets || {}),
       });
     } catch (e) {
-      settingsCache = Object.assign({}, DEFAULTS, { photo: Object.assign({}, DEFAULTS.photo), scale: Object.assign({}, DEFAULTS.scale) });
+      settingsCache = Object.assign({}, DEFAULTS, {
+        photo: Object.assign({}, DEFAULTS.photo),
+        scale: Object.assign({}, DEFAULTS.scale),
+        offsets: Object.assign({}, DEFAULTS.offsets),
+      });
     }
     return settingsCache;
   }
@@ -90,6 +96,10 @@
     root.setProperty("--photo-x", s.photo.x + "mm");
     root.setProperty("--photo-y", s.photo.y + "mm");
     Object.keys(SCALE_FIELDS).forEach((k) => root.setProperty("--s-" + k, String(s.scale[k] / 100)));
+    Object.keys(s.offsets).forEach((k) => {
+      root.setProperty("--o-" + k + "-x", s.offsets[k].x + "mm");
+      root.setProperty("--o-" + k + "-y", s.offsets[k].y + "mm");
+    });
   }
   function readScale() {
     const out = {};
@@ -150,27 +160,27 @@
         '<div class="card-main' + (cfg.photo.side === "left" ? " photo-left" : "") + '">' +
           '<div class="left">' +
             '<div class="top">' +
-              '<div class="logo"><img alt="" src="' + esc(logoSrc) + '" onerror="this.remove()">' +
+              '<div class="logo" data-part="logo"><img alt="" src="' + esc(logoSrc) + '" onerror="this.remove()">' +
                 '<div class="logo-txt"><span class="band">' + esc(cfg.schoolName) + "</span>" +
                 '<span class="word">' + esc(cfg.shortName) + "</span></div></div>" +
-              '<div class="titles">' +
+              '<div class="titles" data-part="titles">' +
                 '<div class="kh-title">លិខិតអនុញ្ញាត/Permit Card</div>' +
                 '<div class="kh-line">ឈ្មោះ: <b>' + esc(dash(s.nameKh)) + "</b></div>" +
                 '<div class="en-line">Name: <b>' + esc(s.nameEn) + "</b></div>" +
                 '<div class="kh-line small">ថ្នាក់/Class: <b>' + esc(dash(s.gradeLep)) + " / " + esc(dash(s.gradeKep)) + "</b></div>" +
               "</div>" +
             "</div>" +
-            '<div class="details">' +
+            '<div class="details" data-part="details">' +
               '<div>លេខសម្គាល់ / Admission No: <b>' + esc(s.admission) + "</b></div>" +
               '<div>ភេទ/Sex: <b>' + esc(dash(s.sexKh)) + "/" + esc(s.sex) + "</b></div>" +
               '<div>Permit Type: <b>' + esc(s.permission) + "</b></div>" +
               plate +
             "</div>" +
-            '<p class="pledge">' + esc(cfg.pledge) + "</p>" +
-            '<div class="sign"><img class="sig" alt="" src="' + esc(sigSrc) + '" onerror="this.remove()"><span class="line"></span>' +
+            '<p class="pledge" data-part="pledge">' + esc(cfg.pledge) + "</p>" +
+            '<div class="sign" data-part="sign"><img class="sig" alt="" src="' + esc(sigSrc) + '" onerror="this.remove()"><span class="line"></span>' +
               "<b>" + esc(cfg.signerName) + "</b><span>" + esc(cfg.signerTitle) + "</span></div>" +
           "</div>" +
-          '<div class="photo"><span class="initials">' + esc(initials(s.nameEn)) + "</span>" +
+          '<div class="photo" data-part="photo"><span class="initials">' + esc(initials(s.nameEn)) + "</span>" +
             '<img alt="" src="' + esc(photoSrc(s)) + '" onerror="this.remove()"></div>' +
         "</div>" +
         stamp +
@@ -237,36 +247,39 @@
     $("selAll").checked = list.length > 0 && list.every((s) => state.selected.has(s.id));
   }
 
-  // ---------- select and drag the photo on the card preview ----------
-  // Click the photo to select it, then drag to move it. The position is saved in
-  // Card settings (photo x/y, in mm) so the printed cards use the same place.
-  (function setupPhotoDrag() {
+  // ---------- select and move a card part on the card preview ----------
+  // Click a part of the card (logo, title, details, pledge, signature or photo) to select it,
+  // then drag to move it. Positions are saved in Card settings in mm, so printed cards match.
+  (function setupPartDrag() {
     const box = $("modalCard");
     let drag = null;
 
     box.addEventListener("pointerdown", (e) => {
       const card = box.querySelector(".card");
       if (!card) return;
-      box.querySelectorAll(".card .photo.selected").forEach((p) => p.classList.remove("selected"));
-      const photo = e.target.closest(".card .photo");
-      if (!photo) return;
+      box.querySelectorAll(".card [data-part].selected").forEach((p) => p.classList.remove("selected"));
+      const el = e.target.closest(".card [data-part]");
+      if (!el) return;
       e.preventDefault();
-      photo.classList.add("selected");
+      el.classList.add("selected");
+      const key = el.dataset.part;
       const cfg = settings();
+      const start = key === "photo" ? cfg.photo : cfg.offsets[key];
       const cardBox = card.getBoundingClientRect();
-      const photoBox = photo.getBoundingClientRect();
+      const partBox = el.getBoundingClientRect();
       const mmPerPx = 85.6 / cardBox.width;
-      const margin = 2 / mmPerPx; // keep the photo 2 mm inside the card edge, in px
+      const margin = 2 / mmPerPx; // keep each part 2 mm inside the card edge, in px
       drag = {
+        key, el, pointerId: e.pointerId,
         x0: e.clientX, y0: e.clientY,
-        sx: cfg.photo.x, sy: cfg.photo.y,
+        sx: start.x, sy: start.y,
         mmPerPx,
-        // How far the photo may move (px) before it would leave the card.
-        minDx: cardBox.left + margin - photoBox.left, maxDx: cardBox.right - margin - photoBox.right,
-        minDy: cardBox.top + margin - photoBox.top, maxDy: cardBox.bottom - margin - photoBox.bottom,
-        photo, pointerId: e.pointerId, nx: undefined, ny: undefined,
+        // How far the part may move (px) before it would leave the card.
+        minDx: cardBox.left + margin - partBox.left, maxDx: cardBox.right - margin - partBox.right,
+        minDy: cardBox.top + margin - partBox.top, maxDy: cardBox.bottom - margin - partBox.bottom,
+        nx: undefined, ny: undefined,
       };
-      photo.setPointerCapture(e.pointerId);
+      el.setPointerCapture(e.pointerId);
     });
 
     box.addEventListener("pointermove", (e) => {
@@ -275,22 +288,29 @@
       const dy = clampNum(e.clientY - drag.y0, drag.minDy, drag.maxDy, 0);
       drag.nx = clampNum(drag.sx + dx * drag.mmPerPx, -20, 20, drag.sx);
       drag.ny = clampNum(drag.sy + dy * drag.mmPerPx, -20, 20, drag.sy);
+      // Photo uses --photo-x/-y; other parts use --o-<part>-x/-y (set in applySettings).
+      const prefix = drag.key === "photo" ? "--photo" : "--o-" + drag.key;
       const root = document.documentElement.style;
-      root.setProperty("--photo-x", drag.nx.toFixed(1) + "mm");
-      root.setProperty("--photo-y", drag.ny.toFixed(1) + "mm");
+      root.setProperty(prefix + "-x", drag.nx.toFixed(1) + "mm");
+      root.setProperty(prefix + "-y", drag.ny.toFixed(1) + "mm");
     });
 
     function endDrag(e, cancelled) {
       if (!drag) return;
       const d = drag;
       drag = null;
-      try { d.photo.releasePointerCapture(d.pointerId); } catch (err) { /* already released */ }
+      try { d.el.releasePointerCapture(d.pointerId); } catch (err) { /* already released */ }
       if (cancelled || d.nx === undefined) return applySettings(); // click only, or cancelled: keep saved position
       const cfg = JSON.parse(JSON.stringify(settings()));
-      cfg.photo.x = Math.round(d.nx * 10) / 10;
-      cfg.photo.y = Math.round(d.ny * 10) / 10;
+      const pos = { x: Math.round(d.nx * 10) / 10, y: Math.round(d.ny * 10) / 10 };
+      if (d.key === "photo") {
+        cfg.photo.x = pos.x;
+        cfg.photo.y = pos.y;
+      } else {
+        cfg.offsets[d.key] = pos;
+      }
       saveSettings(cfg);
-      fillPhotoFields(cfg.photo);
+      if (d.key === "photo") fillPhotoFields(cfg.photo);
     }
     box.addEventListener("pointerup", (e) => endDrag(e, false));
     box.addEventListener("pointercancel", (e) => endDrag(e, true));
