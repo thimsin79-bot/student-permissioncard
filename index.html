@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Student ID Cards · Vehicle Permission</title>
   <script>document.documentElement.classList.add("locked");</script>
-  <link rel="stylesheet" href="styles.css?v=19">
+  <link rel="stylesheet" href="styles.css?v=20">
 </head>
 <body>
   <!-- Sign-in screen -->
@@ -152,11 +152,13 @@
           <label class="btn">Upload photo<input type="file" id="mFile" accept="image/*" hidden></label>
           <button class="btn ghost" id="mRemovePhoto">Remove photo</button>
         </div>
-        <div class="action-group">
-          <button class="btn primary print-btn" id="mPrint">Print this card</button>
-          <button class="btn" id="mSavePdf">Save as PDF</button>
-          <button class="btn" id="mSave">Save</button>
+        <div class="card-actions">
           <button class="btn ghost" id="mClose">Close</button>
+          <div class="action-group">
+            <button class="btn" id="mSave">Save</button>
+            <button class="btn" id="mSavePdf">Save as PDF</button>
+            <button class="btn primary print-btn" id="mPrint">Print this card</button>
+          </div>
         </div>
       </div>
       <p class="hint small" id="mNote"></p>
@@ -336,7 +338,7 @@
 
   <script src="login.js?v=2"></script>
   <script src="data/students.js"></script>
-  <script src="app.js?v=22"></script>
+  <script src="app.js?v=23"></script>
   <script src="reports.js?v=5"></script>
   <script src="dashboard.js?v=6"></script>
   <script src="log.js?v=1"></script>

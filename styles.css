@@ -121,16 +121,24 @@ code { background: #eef2f7; padding: 1px 5px; border-radius: 4px; }
 .card-toolbar .action-group { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
 .card-hint { background: #f1f5f9; border-radius: 8px; padding: 8px 12px; margin: 12px 0; color: var(--ink, #334155); }
 .card-hint:empty { display: none; }
-.card-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; border-top: 1px solid var(--line); padding-top: 12px; }
-.card-toolbar .tool-group { display: flex; gap: 6px; flex-wrap: wrap; }
-.card-toolbar .tool-group .btn { font-size: 13px; padding: 7px 11px; }
+.card-toolbar { display: flex; flex-direction: column; gap: 12px; border-top: 1px solid var(--line); padding-top: 12px; }
+/* Row 1: card edit tools as one connected group */
+.card-toolbar .tool-group { display: flex; flex-wrap: wrap; }
+.card-toolbar .tool-group .btn { font-size: 13px; padding: 7px 12px; border-radius: 0; margin-left: -1px; }
+.card-toolbar .tool-group .btn:first-child { border-radius: 8px 0 0 8px; margin-left: 0; }
+.card-toolbar .tool-group .btn:last-child { border-radius: 0 8px 8px 0; }
+.card-toolbar .tool-group .btn:disabled { position: relative; }
+/* Row 2: Close on the left, Save and Print on the right */
+.card-actions { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.card-actions .action-group { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
 .card-toolbar .print-btn { padding: 9px 18px; font-weight: 600; }
 .card-preview #mNote { margin: 8px 0 0; }
 .card-preview #mNote:empty { display: none; }
 @media (max-width: 560px) {
-  .card-toolbar { flex-direction: column; align-items: stretch; }
+  .card-actions { flex-direction: column-reverse; align-items: stretch; }
+  .card-actions .action-group { justify-content: stretch; }
+  .card-actions .action-group .btn, .card-actions > .btn { flex: 1 1 auto; justify-content: center; }
   .card-toolbar .tool-group { justify-content: center; }
-  .card-toolbar .print-btn { justify-content: center; }
 }
 
 /* ---------- ID card (template layout; screen + print) ---------- */
