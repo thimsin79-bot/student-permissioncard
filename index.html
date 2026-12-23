@@ -49,6 +49,7 @@
     <div class="side-label">Backup</div>
     <button id="eExport" class="side-btn">Export entries (JSON)</button>
     <label class="side-btn">Import entries (JSON)<input type="file" id="eImport" accept="application/json" hidden></label>
+    <label class="side-btn">Import from Excel (CSV)<input type="file" id="eImportCsv" accept=".csv,text/csv" hidden></label>
     <button id="eResetAll" class="side-btn">Reset manual entries</button>
     <p id="backupNote" class="side-note"></p>
 
@@ -144,8 +145,8 @@
       <div class="card-preview-head">
         <h2 class="modal-title">Card preview</h2>
       </div>
-      <div id="modalCard"></div>
       <p class="hint small card-hint" id="mHint"></p>
+      <div id="modalCard"></div>
       <div class="card-toolbar">
         <div class="tool-group" role="group" aria-label="Card tools">
           <button class="btn" id="mSelectAll">Select all</button>
@@ -155,6 +156,7 @@
         </div>
         <div class="action-group">
           <button class="btn primary print-btn" id="mPrint">Print this card</button>
+          <button class="btn" id="mSavePdf">Save as PDF</button>
           <button class="btn" id="mSave">Save</button>
           <button class="btn ghost" id="mClose">Close</button>
         </div>
@@ -241,6 +243,10 @@
         <label>Signer name<input id="sSigner" type="text"></label>
         <label>Signer title<input id="sTitle" type="text"></label>
         <label class="full">Pledge text<input id="sPledge" type="text"></label>
+        <label>Sign-in screen: title<input id="sLoginTitle" type="text"></label>
+        <label>Sign-in screen: subtitle<input id="sLoginSub" type="text"></label>
+        <label>Sign-in screen: heading and button<input id="sLoginSignIn" type="text"></label>
+        <label>Sign-in screen: intro text<input id="sLoginIntro" type="text"></label>
         <label class="full">Font for all text (cards and page)
           <select id="sFont">
             <option value='"Khmer OS Battambang", "Leelawadee UI", "Noto Sans Khmer", Arial, sans-serif'>Khmer OS Battambang (recommended)</option>
@@ -330,9 +336,9 @@
   <div id="print-area"></div>
   <div id="report-print"></div>
 
-  <script src="login.js?v=1"></script>
+  <script src="login.js?v=2"></script>
   <script src="data/students.js"></script>
-  <script src="app.js?v=18"></script>
+  <script src="app.js?v=21"></script>
   <script src="reports.js?v=5"></script>
   <script src="dashboard.js?v=6"></script>
   <script src="log.js?v=1"></script>

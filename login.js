@@ -47,16 +47,29 @@
     $("authErr").textContent = "";
   }
 
+  // Sign-in screen text, set in Card settings. Read straight from localStorage because this runs before sign-in.
+  const DEFAULT_LOGIN_TEXT = { title: "Student ID Cards", subtitle: "Vehicle permission", signIn: "Sign in", intro: "Enter your username and password." };
+  function loginText() {
+    try {
+      const saved = JSON.parse(localStorage.getItem("sid-settings") || "{}");
+      return Object.assign({}, DEFAULT_LOGIN_TEXT, saved.loginText || {});
+    } catch (err) { return DEFAULT_LOGIN_TEXT; }
+  }
+
   function setMode() {
     const setup = !account();
-    $("authTitle").textContent = setup ? "Create admin account" : "Sign in";
+    const t = loginText();
+    const brand = document.querySelector(".auth-brand");
+    brand.childNodes[0].textContent = t.title;
+    brand.querySelector("small").textContent = t.subtitle;
+    $("authTitle").textContent = setup ? "Create admin account" : t.signIn;
     $("authIntro").textContent = setup
       ? "First time here. Choose a username and a password (at least 8 characters)."
-      : "Enter your username and password.";
+      : t.intro;
     $("authConfirmWrap").hidden = !setup;
     $("authPass2").required = setup;
     $("authPass").autocomplete = setup ? "new-password" : "current-password";
-    $("authBtn").textContent = setup ? "Create account" : "Sign in";
+    $("authBtn").textContent = setup ? "Create account" : t.signIn;
   }
 
   // ---------- actions ----------

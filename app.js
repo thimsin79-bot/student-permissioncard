@@ -30,6 +30,8 @@
   const PERM_CLASS = { "Bike": "bike", "Motorbike": "moto", "Electric Motorbike": "emoto", "Walk": "walk" };
 
   const DEFAULTS = {
+    // Text on the sign-in screen (edited in Card settings, stored in this browser)
+    loginText: { title: "Student ID Cards", subtitle: "Vehicle permission", signIn: "Sign in", intro: "Enter your username and password." },
     schoolName: "SINGAPORE HELM INSTITUTE OF EDUCATION",
     shortName: "SHINE",
     year: "2026-27",
@@ -504,6 +506,10 @@
     $("sSigner").value = state.draft.signerName;
     $("sTitle").value = state.draft.signerTitle;
     $("sPledge").value = state.draft.pledge;
+    $("sLoginTitle").value = state.draft.loginText.title;
+    $("sLoginSub").value = state.draft.loginText.subtitle;
+    $("sLoginSignIn").value = state.draft.loginText.signIn;
+    $("sLoginIntro").value = state.draft.loginText.intro;
     $("sFont").value = state.draft.font;
     $("sAlign").value = state.draft.align;
     fillPhotoFields(state.draft.photo);
@@ -531,6 +537,12 @@
     d.signerName = $("sSigner").value.trim();
     d.signerTitle = $("sTitle").value.trim();
     d.pledge = $("sPledge").value.trim() || DEFAULTS.pledge;
+    d.loginText = {
+      title: $("sLoginTitle").value.trim() || DEFAULTS.loginText.title,
+      subtitle: $("sLoginSub").value.trim() || DEFAULTS.loginText.subtitle,
+      signIn: $("sLoginSignIn").value.trim() || DEFAULTS.loginText.signIn,
+      intro: $("sLoginIntro").value.trim() || DEFAULTS.loginText.intro,
+    };
     d.font = $("sFont").value || DEFAULTS.font;
     d.align = ["left", "center", "right"].includes($("sAlign").value) ? $("sAlign").value : DEFAULTS.align;
     d.photo = {
@@ -589,6 +601,24 @@
       ids.slice(0, 10).join(", ") + (ids.length > 10 ? " … (+" + (ids.length - 10) + ")" : ""));
     $("print-area").innerHTML = list.map(cardHTML).join("");
     setTimeout(() => window.print(), 150); // let images paint first
+  }
+
+  // Save as PDF: opens the browser print dialog so the user picks "Save as PDF".
+  // Unlike printCards, this does not count toward the print log.
+  function saveCardsPdf(list) {
+    if (!list.length) return;
+    const ids = list.map((s) => s.id);
+    logEvent("print", "Saved as PDF " + list.length + " card" + (list.length === 1 ? "" : "s") + ": ID " +
+      ids.slice(0, 10).join(", ") + (ids.length > 10 ? " … (+" + (ids.length - 10) + ")" : ""));
+    $("print-area").innerHTML = list.map(cardHTML).join("");
+    // The browser uses the document title as the default PDF file name.
+    const prevTitle = document.title;
+    document.title = list.length === 1
+      ? "ID-card-" + (list[0].admission || list[0].id)
+      : "ID-cards-" + list.length;
+    const restore = () => { document.title = prevTitle; window.removeEventListener("afterprint", restore); };
+    window.addEventListener("afterprint", restore);
+    setTimeout(() => window.print(), 150);
   }
 
   function exportCsv(list) {
@@ -760,6 +790,125 @@
     reader.readAsText(file);
   }
 
+  // ---------- CSV import (Excel: File > Save As > CSV UTF-8) ----------
+  const CSV_HEADERS = {
+    id: "id", admission: "admission", admissionno: "admission", nameen: "nameEn", name: "nameEn",
+    englishname: "nameEn", namekh: "nameKh", khmername: "nameKh", sex: "sex", gradelep: "gradeLep",
+    lep: "gradeLep", gradekep: "gradeKep", kep: "gradeKep", permission: "permission", plate: "plate",
+    parent: "parentName", parentname: "parentName", parentphone: "parentPhone", phone: "parentPhone",
+    allowed: "allowed",
+  };
+
+  // Splits CSV text into rows of cells. Handles quoted cells, "" escapes and CRLF line ends.
+  function parseCsv(text) {
+    const rows = [];
+    let row = [], field = "", quoted = false;
+    text = text.replace(/^\uFEFF/, "");
+    for (let i = 0; i < text.length; i++) {
+      const c = text[i];
+      if (quoted) {
+        if (c === '"') { if (text[i + 1] === '"') { field += '"'; i++; } else quoted = false; }
+        else field += c;
+      } else if (c === '"') quoted = true;
+      else if (c === ",") { row.push(field); field = ""; }
+      else if (c === "\n" || c === "\r") {
+        if (c === "\r" && text[i + 1] === "\n") i++;
+        row.push(field); rows.push(row); row = []; field = "";
+      } else field += c;
+    }
+    if (field !== "" || row.length) { row.push(field); rows.push(row); }
+    return rows.filter((r) => r.some((cell) => cell.trim() !== ""));
+  }
+
+  // Turns CSV text into student records. Rows that break a rule are skipped and reported.
+  function importCsvText(text) {
+    const rows = parseCsv(text);
+    if (rows.length < 2) return { error: "The file has no student rows." };
+    const col = {};
+    rows[0].forEach((h, i) => {
+      const key = CSV_HEADERS[h.toLowerCase().replace(/[^a-z]/g, "")];
+      if (key && col[key] === undefined) col[key] = i;
+    });
+    if (col.nameEn === undefined || col.admission === undefined) {
+      return { error: "The first row needs Admission and Name (EN) columns." };
+    }
+
+    const e = entries();
+    const usedIds = new Set(ROSTER.map((s) => s.id));
+    const usedAdm = new Set(ROSTER.map((s) => s.admission));
+    let maxId = ROSTER.reduce((m, s) => Math.max(m, parseInt(s.id, 10) || 0), 0);
+    const perms = Object.keys(PERM_CLASS);
+    const added = [];
+    const problems = [];
+
+    rows.slice(1).forEach((r, n) => {
+      const line = n + 2;
+      const get = (k) => (col[k] === undefined ? "" : (r[col[k]] || "").trim());
+      const fail = (msg) => problems.push("Row " + line + ": " + msg);
+
+      const nameEn = get("nameEn");
+      if (!nameEn) return fail("English name is missing.");
+
+      let id = get("id").replace(/\D/g, "");
+      if (id) {
+        if (id.length > 4) return fail("ID is more than 4 digits.");
+        id = id.padStart(4, "0");
+        if (usedIds.has(id)) return fail("ID " + id + " is already on the roster.");
+      } else {
+        id = String(maxId + 1).padStart(4, "0");
+      }
+
+      let admission = get("admission");
+      if (/^\d+$/.test(admission)) admission = admission.padStart(6, "0");
+      if (!admission) return fail("Admission No. is missing.");
+      if (usedAdm.has(admission)) return fail("Admission No. " + admission + " is already used.");
+
+      const rawPhone = get("parentPhone");
+      if (rawPhone && rawPhone.replace(/\D/g, "").length < 8) return fail("Parent phone needs at least 8 digits.");
+
+      const permRaw = get("permission") || "Bike";
+      const permission = perms.find((p) => p.toLowerCase() === permRaw.toLowerCase());
+      if (!permission) return fail("Unknown permission \"" + permRaw + "\" (use Bike, Motorbike, Electric Motorbike or Walk).");
+
+      const sex = /^(f|female|ស្រី)/i.test(get("sex")) ? "Female" : "Male";
+      const allowed = !/^(no|n|false|0)$/i.test(get("allowed"));
+
+      usedIds.add(id);
+      usedAdm.add(admission);
+      maxId = Math.max(maxId, parseInt(id, 10));
+      const rec = {
+        id, no: parseInt(id, 10), admission, nameEn,
+        nameKh: get("nameKh"),
+        sex, sexKh: sex === "Male" ? "ប្រុស" : "ស្រី",
+        gradeLep: get("gradeLep"), gradeKep: get("gradeKep"),
+        permission, permissionRaw: permission,
+        plate: get("plate"), parentName: get("parentName"),
+        parentPhone: rawPhone.replace(/\D/g, ""),
+        allowed, dropOutInOldSheet: false,
+      };
+      e.overrides[id] = rec;
+      e.deleted = e.deleted.filter((x) => x !== id);
+      added.push(id);
+    });
+
+    if (added.length) { saveEntries(e); afterRosterChange(); }
+    return { added: added.length, problems };
+  }
+
+  function importCsv(file) {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const result = importCsvText(String(reader.result || ""));
+      if (result.error) { $("backupNote").textContent = result.error; return; }
+      logEvent("import", "Imported " + result.added + " students from CSV" + (result.problems.length ? ", skipped " + result.problems.length : ""));
+      const skipped = result.problems.length
+        ? " Skipped " + result.problems.length + ": " + result.problems.slice(0, 5).join(" ") + (result.problems.length > 5 ? " …" : "")
+        : "";
+      $("backupNote").textContent = "Imported " + result.added + " students from CSV." + skipped;
+    };
+    reader.readAsText(file, "utf-8");
+  }
+
   // ---------- wiring ----------
   function init() {
     $("year").textContent = settings().year;
@@ -797,6 +946,7 @@
     $("mClose").addEventListener("click", closeCard);
     $("modal").addEventListener("click", (e) => { if (e.target.id === "modal") closeCard(); });
     $("mPrint").addEventListener("click", () => state.current && printCards([state.current]));
+    $("mSavePdf").addEventListener("click", () => state.current && saveCardsPdf([state.current]));
     $("mSave").addEventListener("click", () => {
       // Layout changes are written as they are made; Save writes the current card settings again and confirms.
       saveSettings(JSON.parse(JSON.stringify(settings())));
@@ -846,6 +996,10 @@
         const key = { sSchool: "schoolName", sShort: "shortName", sYear: "year", sSigner: "signerName", sTitle: "signerTitle", sPledge: "pledge", sFont: "font", sAlign: "align" }[id];
         $(id).value = DEFAULTS[key];
       });
+      $("sLoginTitle").value = DEFAULTS.loginText.title;
+      $("sLoginSub").value = DEFAULTS.loginText.subtitle;
+      $("sLoginSignIn").value = DEFAULTS.loginText.signIn;
+      $("sLoginIntro").value = DEFAULTS.loginText.intro;
       fillPhotoFields(DEFAULTS.photo);
       fillScaleFields(DEFAULTS.scale);
       updateFontPreview();
@@ -908,6 +1062,7 @@
     $("entry").addEventListener("click", (e) => { if (e.target.id === "entry") closeEntry(); });
     $("eExport").addEventListener("click", exportEntries);
     $("eImport").addEventListener("change", (e) => { if (e.target.files[0]) importEntries(e.target.files[0]); e.target.value = ""; });
+    $("eImportCsv").addEventListener("change", (e) => { if (e.target.files[0]) importCsv(e.target.files[0]); e.target.value = ""; });
     $("eResetAll").addEventListener("click", () => {
       if (!confirm("Remove ALL manual entries (added, edited and deleted students) and go back to the Excel roster?")) return;
       saveEntries({ overrides: {}, deleted: [] });
