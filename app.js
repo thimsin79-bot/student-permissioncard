@@ -60,6 +60,8 @@
     stampLocked: false,    // true = position fixed on the card (cannot be moved in the card editor)
   };
   const SCALE_FIELDS = { logo: "sScaleLogo", titles: "sScaleTitles", details: "sScaleDetails", pledge: "sScalePledge", sign: "sScaleSign", photo: "sScalePhoto", stamp: "sScaleStamp" };
+  // Allowed size range in % for each part. The stamp can be made much smaller or larger to fit the need.
+  const SCALE_RANGE = (k) => (k === "stamp" ? [10, 300] : [50, 150]);
 
   const state = { q: "", grade: "", perm: "", status: "", sex: "", selected: new Set(), current: null, draft: null };
   const $ = (id) => document.getElementById(id);
@@ -117,7 +119,7 @@
   }
   function readScale() {
     const out = Object.assign({}, state.draft ? state.draft.scale : DEFAULTS.scale); // keep per-line sizes
-    Object.keys(SCALE_FIELDS).forEach((k) => { out[k] = clampNum($(SCALE_FIELDS[k]).value, 50, 150, 100); });
+    Object.keys(SCALE_FIELDS).forEach((k) => { const [lo, hi] = SCALE_RANGE(k); out[k] = clampNum($(SCALE_FIELDS[k]).value, lo, hi, 100); });
     return out;
   }
   function fillScaleFields(sc) {
@@ -353,7 +355,7 @@
       if (!keys.length) return;
       const before = JSON.parse(JSON.stringify(settings()));
       const cfg = JSON.parse(JSON.stringify(before));
-      keys.forEach((k) => { cfg.scale[k] = clampNum(cfg.scale[k] + delta, 50, 150, cfg.scale[k]); });
+      keys.forEach((k) => { const [lo, hi] = SCALE_RANGE(k); cfg.scale[k] = clampNum(cfg.scale[k] + delta, lo, hi, cfg.scale[k]); });
       saveSettings(cfg); // applies the new sizes to the card
       if (!groupInside(keys)) { saveSettings(before); return; } // would leave the card: undo
       fillScaleFields(cfg.scale);
