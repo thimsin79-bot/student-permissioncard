@@ -125,13 +125,14 @@ code { background: #eef2f7; padding: 1px 5px; border-radius: 4px; }
 .card-toolbar { display: flex; flex-direction: column; gap: 12px; border-top: 1px solid var(--line); padding-top: 12px; }
 /* Row 1: card edit tools as one connected group */
 .card-toolbar .tool-group {
-  display: inline-flex; flex-wrap: wrap; gap: 2px; align-self: flex-start;
+  display: flex; flex-wrap: wrap; gap: 2px; align-self: stretch; box-sizing: border-box;
   background: #f5f8fc; border: 1px solid #d5e0ec; border-radius: 10px; padding: 3px;
 }
 .card-toolbar .tool-group .btn {
   border: 0; background: transparent; color: var(--brand); font-size: 14px; border-radius: 7px;
   height: 34px; padding: 0 12px; box-shadow: none;
 }
+.card-toolbar .tool-group .btn { flex: 1 1 0; justify-content: center; white-space: nowrap; }
 .card-toolbar .tool-group .btn:hover:not(:disabled) { background: #dfeaf6; }
 .card-toolbar .tool-group .btn:disabled { color: var(--muted); opacity: .55; }
 .card-toolbar .btn { transition: background .15s, color .15s, box-shadow .15s; }
