@@ -116,6 +116,7 @@ code { background: #eef2f7; padding: 1px 5px; border-radius: 4px; }
 .modal-btns { display: flex; gap: 8px; flex-wrap: wrap; }
 
 /* Card preview: header, status line, grouped toolbar */
+.modal-box.card-preview { width: min(920px, 100%); padding: 24px 28px; }
 .card-preview-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
 .card-preview-head .modal-title { margin: 0; }
 .card-toolbar .action-group { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
@@ -123,15 +124,27 @@ code { background: #eef2f7; padding: 1px 5px; border-radius: 4px; }
 .card-hint:empty { display: none; }
 .card-toolbar { display: flex; flex-direction: column; gap: 12px; border-top: 1px solid var(--line); padding-top: 12px; }
 /* Row 1: card edit tools as one connected group */
-.card-toolbar .tool-group { display: flex; flex-wrap: wrap; }
-.card-toolbar .tool-group .btn { font-size: 13px; padding: 7px 12px; border-radius: 0; margin-left: -1px; }
-.card-toolbar .tool-group .btn:first-child { border-radius: 8px 0 0 8px; margin-left: 0; }
-.card-toolbar .tool-group .btn:last-child { border-radius: 0 8px 8px 0; }
-.card-toolbar .tool-group .btn:disabled { position: relative; }
+.card-toolbar .tool-group {
+  display: inline-flex; flex-wrap: wrap; gap: 2px; align-self: flex-start;
+  background: #f5f8fc; border: 1px solid #d5e0ec; border-radius: 10px; padding: 3px;
+}
+.card-toolbar .tool-group .btn {
+  border: 0; background: transparent; color: var(--brand); font-size: 14px; border-radius: 7px;
+  height: 34px; padding: 0 12px; box-shadow: none;
+}
+.card-toolbar .tool-group .btn:hover:not(:disabled) { background: #dfeaf6; }
+.card-toolbar .tool-group .btn:disabled { color: var(--muted); opacity: .55; }
+.card-toolbar .btn { transition: background .15s, color .15s, box-shadow .15s; }
+.card-toolbar .btn:focus-visible { outline: 2px solid #2b6cb0; outline-offset: 2px; }
 /* Row 2: Close on the left, Save and Print on the right */
-.card-actions { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.card-actions { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
 .card-actions .action-group { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
-.card-toolbar .print-btn { padding: 9px 18px; font-weight: 600; }
+.card-actions > .btn.ghost { height: 40px; padding: 0 16px; color: var(--ink, #334155); border-color: #cbd5e1; }
+.card-actions .action-group .btn { height: 40px; padding: 0 16px; font-size: 14px; border-radius: 9px; }
+.card-actions .action-group .btn:not(.primary) { background: #fff; border-color: #9db3cc; }
+.card-actions .action-group .btn:not(.primary):hover:not(:disabled) { background: #eef4fb; }
+.card-toolbar .print-btn { font-weight: 600; box-shadow: 0 2px 6px rgba(30, 64, 110, .25); }
+.card-toolbar .print-btn:hover:not(:disabled) { filter: brightness(1.12); }
 .card-preview #mNote { margin: 8px 0 0; }
 .card-preview #mNote:empty { display: none; }
 @media (max-width: 560px) {
