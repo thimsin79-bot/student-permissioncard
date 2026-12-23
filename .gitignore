@@ -1,0 +1,14 @@
+# Personal student data: never commit these (names, admission numbers, parent phones, photos)
+*.xlsx
+*.xls
+data/students.js
+photos/
+backup*.json
+student-entries-backup*.json
+
+# Temporary and OS files
+*.log
+Thumbs.db
+desktop.ini
+.DS_Store
+__pycache__/

@@ -1,0 +1,159 @@
+"""
+Build data/students.js from the vehicle-permission workbook.
+
+Usage (from the project folder):
+    python tools/build_students.py "Vehicle List 2026-27 Update Photo Final.xlsx"
+
+Source of truth  : sheet "Updated 26-27"  (current roster, 1 row per student)
+Enrichment       : sheet "Updated 26-27 Sample" (matched by Admission No.)
+                   -> plate number, parent name, parent phone, drop-out remark
+Status rule      : yellow fill on a row = "Not Allow" (legend in the sheet)
+"""
+import json
+import re
+import sys
+import datetime
+from pathlib import Path
+
+import openpyxl
+
+ROOT = Path(__file__).resolve().parent.parent
+CUR_SHEET = "Updated 26-27"
+OLD_SHEET = "Updated 26-27 Sample"
+
+PERMISSION_MAP = {
+    "walk": "Walk",
+    "bike": "Bike",
+    "motorbike": "Motorbike",
+    "ម៉ូតូអាគុយ": "Electric Motorbike",
+}
+
+
+def clean_text(value):
+    """Trim, replace zero-width spaces with a normal space, collapse runs of spaces."""
+    if value is None:
+        return ""
+    text = str(value).replace("\u200b", " ").replace("\u200c", "").replace("\u00a0", " ")
+    return re.sub(r"\s+", " ", text).strip()
+
+
+def clean_phone(value):
+    if value is None:
+        return ""
+    if isinstance(value, float) and value.is_integer():
+        value = int(value)
+    digits = re.sub(r"\D", "", str(value))
+    if len(digits) == 8:  # Cambodian numbers without leading 0
+        digits = "0" + digits
+    return digits
+
+
+def norm_admission(value):
+    """Admission numbers are 6 digits in the school list (e.g. 005802); Excel stores plain numbers."""
+    text = clean_text(value)
+    return text.zfill(6) if text.isdigit() else text
+
+
+def is_yellow(cell):
+    fill = cell.fill
+    if not fill or not fill.fill_type:
+        return False
+    color = fill.fgColor
+    return color.type == "rgb" and color.rgb in ("FFFFFF00", "00FFFF00")
+
+
+def load_old_index(ws):
+    index = {}
+    for r in range(10, ws.max_row + 1):
+        adm = norm_admission(ws.cell(r, 4).value)  # D: Admission
+        if not adm:
+            continue
+        index[adm] = {
+            "plate": clean_text(ws.cell(r, 12).value),       # L: Vehicle plate
+            "parentName": clean_text(ws.cell(r, 13).value),  # M: Parent's name
+            "parentPhone": clean_phone(ws.cell(r, 14).value),  # N: Phone
+            "dropOut": "drop out" in clean_text(ws.cell(r, 22).value).lower(),  # V: Remark
+        }
+    return index
+
+
+def build(xlsx_path):
+    wb = openpyxl.load_workbook(xlsx_path, data_only=True)
+    cur = wb[CUR_SHEET]
+    old = load_old_index(wb[OLD_SHEET]) if OLD_SHEET in wb.sheetnames else {}
+
+    students, skipped = [], []
+    for r in range(10, cur.max_row + 1):
+        no, sid, adm = cur.cell(r, 2).value, cur.cell(r, 3).value, cur.cell(r, 4).value
+        # Repeated page-header rows and blank rows have no numeric ID.
+        if not isinstance(sid, (int, float)):
+            if any(cur.cell(r, c).value not in (None, "") for c in range(2, 13)):
+                skipped.append(r)
+            continue
+
+        admission = norm_admission(adm)
+        perm_raw = clean_text(cur.cell(r, 11).value)  # K: Permission to use
+        perm_key = perm_raw.lower() if perm_raw.lower() in PERMISSION_MAP else perm_raw
+        permission = PERMISSION_MAP.get(perm_key, perm_raw or "Unspecified")
+
+        enrich = old.get(admission, {})
+        students.append({
+            "id": f"{int(sid):04d}",
+            "no": int(no) if isinstance(no, (int, float)) else None,
+            "admission": admission,
+            "nameEn": clean_text(cur.cell(r, 5).value),   # E
+            "nameKh": clean_text(cur.cell(r, 6).value),   # F
+            "sex": clean_text(cur.cell(r, 8).value),      # H: Male/Female
+            "sexKh": clean_text(cur.cell(r, 7).value),    # G: ប្រុស/ស្រី
+            "gradeLep": clean_text(cur.cell(r, 9).value),  # I
+            "gradeKep": clean_text(cur.cell(r, 10).value),  # J
+            "permission": permission,
+            "permissionRaw": perm_raw,
+            "plate": enrich.get("plate", ""),
+            "parentName": enrich.get("parentName", ""),
+            "parentPhone": enrich.get("parentPhone", ""),
+            "allowed": not is_yellow(cur.cell(r, 4)) and not is_yellow(cur.cell(r, 5)),
+            "dropOutInOldSheet": enrich.get("dropOut", False),
+        })
+
+    students.sort(key=lambda s: s["id"])
+    return students, skipped
+
+
+def main():
+    if len(sys.argv) < 2:
+        print(__doc__)
+        sys.exit(1)
+
+    xlsx = Path(sys.argv[1])
+    if not xlsx.is_absolute():
+        xlsx = ROOT / xlsx
+    students, skipped = build(xlsx)
+
+    out_dir = ROOT / "data"
+    out_dir.mkdir(exist_ok=True)
+    payload = {
+        "source": xlsx.name,
+        "sheet": CUR_SHEET,
+        "generated": datetime.date.today().isoformat(),
+        "count": len(students),
+        "students": students,
+    }
+    out = out_dir / "students.js"
+    out.write_text(
+        "// Generated by tools/build_students.py — do not edit by hand.\n"
+        "window.STUDENT_DATA = " + json.dumps(payload, ensure_ascii=False, indent=1) + ";\n",
+        encoding="utf-8",
+    )
+
+    allowed = sum(1 for s in students if s["allowed"])
+    print(f"Wrote {out} with {len(students)} students ({allowed} allowed, {len(students) - allowed} not allowed).")
+    print("Permission counts:", {p: sum(1 for s in students if s['permission'] == p) for p in sorted({s['permission'] for s in students})})
+    print("Missing plate on motorbikes:", sum(1 for s in students if s['permission'] in ('Motorbike', 'Electric Motorbike') and not s['plate']))
+    print("Flagged drop-out in old sheet:", [s['id'] for s in students if s['dropOutInOldSheet']])
+    if skipped:
+        print("Skipped non-student rows:", skipped)
+
+
+if __name__ == "__main__":
+    main()
