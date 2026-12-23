@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Student ID Cards · Vehicle Permission</title>
   <script>document.documentElement.classList.add("locked");</script>
-  <link rel="stylesheet" href="styles.css?v=10">
+  <link rel="stylesheet" href="styles.css?v=11">
 </head>
 <body>
   <!-- Sign-in screen -->
@@ -252,6 +252,12 @@
         <label>Text alignment on card
           <select id="sAlign"><option value="left">Left</option><option value="center">Centre</option><option value="right">Right</option></select>
         </label>
+        <label>Size: logo (%)<input id="sScaleLogo" type="number" step="5" min="50" max="150"></label>
+        <label>Size: title text (%)<input id="sScaleTitles" type="number" step="5" min="50" max="150"></label>
+        <label>Size: details text (%)<input id="sScaleDetails" type="number" step="5" min="50" max="150"></label>
+        <label>Size: pledge (%)<input id="sScalePledge" type="number" step="5" min="50" max="150"></label>
+        <label>Size: signature (%)<input id="sScaleSign" type="number" step="5" min="50" max="150"></label>
+        <label>Size: photo (%)<input id="sScalePhoto" type="number" step="5" min="50" max="150"></label>
         <div class="full font-preview" id="sFontPreview">ខ្មែរ · Khmer 0123456789 · Sample Name</div>
       </div>
       <div class="upl-grid">
@@ -307,7 +313,7 @@
 
   <script src="login.js?v=1"></script>
   <script src="data/students.js"></script>
-  <script src="app.js?v=9"></script>
+  <script src="app.js?v=10"></script>
   <script src="reports.js?v=5"></script>
   <script src="dashboard.js?v=6"></script>
   <script src="log.js?v=1"></script>

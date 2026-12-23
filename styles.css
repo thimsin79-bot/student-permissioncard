@@ -161,6 +161,14 @@ code { background: #eef2f7; padding: 1px 5px; border-radius: 4px; }
 #modalCard .card .photo.selected { outline: 0.5mm dashed #2b6cb0; outline-offset: 1mm; }
 @media print { .card .photo.selected { outline: none; } }
 
+/* Per-part size from Card settings (CSS variables --s-logo, --s-titles, ... set in app.js). */
+.card .logo { zoom: var(--s-logo, 1); }
+.card .titles { zoom: var(--s-titles, 1); }
+.card .details { zoom: var(--s-details, 1); }
+.card .pledge { zoom: var(--s-pledge, 1); }
+.card .sign { zoom: var(--s-sign, 1); }
+.card .photo { zoom: var(--s-photo, 1); }
+
 .card.blocked { border-color: var(--danger); }
 .stamp {
   position: absolute; right: 4mm; bottom: 14mm; transform: rotate(-12deg); border: 0.6mm solid var(--danger);

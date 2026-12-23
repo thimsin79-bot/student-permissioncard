@@ -39,9 +39,12 @@
     font: '"Khmer OS Battambang", "Leelawadee UI", "Noto Sans Khmer", Arial, sans-serif',
     align: "left",   // text alignment on the card: left | center | right
     photo: { w: 27, h: 34, x: 0, y: 0, side: "right" },   // size and position in mm; side = right | left
+    scale: { logo: 100, titles: 100, details: 100, pledge: 100, sign: 100, photo: 100 },   // % size of each card part
+    // (SCALE_FIELDS, defined after DEFAULTS, maps each part to its settings input.)
     logo: "",        // data URL; empty = use assets/logo.png
     signature: "",   // data URL; empty = use assets/signature.png
   };
+  const SCALE_FIELDS = { logo: "sScaleLogo", titles: "sScaleTitles", details: "sScaleDetails", pledge: "sScalePledge", sign: "sScaleSign", photo: "sScalePhoto" };
 
   const state = { q: "", grade: "", perm: "", status: "", sex: "", selected: new Set(), current: null, draft: null };
   const $ = (id) => document.getElementById(id);
@@ -54,13 +57,27 @@
   function initials(name) {
     return name.split(" ").filter(Boolean).slice(0, 2).map((w) => w[0]).join("").toUpperCase() || "?";
   }
+  // Settings are read once and kept in memory (cards are drawn many times).
+  // Callers that change the object must copy it first (see openSettings).
+  let settingsCache = null;
   function settings() {
+    if (settingsCache) return settingsCache;
     try {
       const saved = JSON.parse(localStorage.getItem(SETTINGS_KEY) || "{}");
-      return Object.assign({}, DEFAULTS, saved, { photo: Object.assign({}, DEFAULTS.photo, saved.photo || {}) });
-    } catch (e) { return Object.assign({}, DEFAULTS, { photo: Object.assign({}, DEFAULTS.photo) }); }
+      settingsCache = Object.assign({}, DEFAULTS, saved, {
+        photo: Object.assign({}, DEFAULTS.photo, saved.photo || {}),
+        scale: Object.assign({}, DEFAULTS.scale, saved.scale || {}),
+      });
+    } catch (e) {
+      settingsCache = Object.assign({}, DEFAULTS, { photo: Object.assign({}, DEFAULTS.photo), scale: Object.assign({}, DEFAULTS.scale) });
+    }
+    return settingsCache;
   }
-  function saveSettings(obj) { localStorage.setItem(SETTINGS_KEY, JSON.stringify(obj)); applySettings(); }
+  function saveSettings(obj) {
+    settingsCache = null;
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify(obj));
+    applySettings();
+  }
   // The chosen font drives every text element (CSS variable --font is used by the page and the cards).
   // Photo size/position are CSS variables too (used by .card .photo).
   function applySettings() {
@@ -72,13 +89,32 @@
     root.setProperty("--photo-h", s.photo.h + "mm");
     root.setProperty("--photo-x", s.photo.x + "mm");
     root.setProperty("--photo-y", s.photo.y + "mm");
+    Object.keys(SCALE_FIELDS).forEach((k) => root.setProperty("--s-" + k, String(s.scale[k] / 100)));
+  }
+  function readScale() {
+    const out = {};
+    Object.keys(SCALE_FIELDS).forEach((k) => { out[k] = clampNum($(SCALE_FIELDS[k]).value, 50, 150, 100); });
+    return out;
+  }
+  function fillScaleFields(sc) {
+    Object.keys(SCALE_FIELDS).forEach((k) => { $(SCALE_FIELDS[k]).value = sc[k]; });
   }
   function clampNum(value, min, max, fallback) {
     const n = parseFloat(value);
     return Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : fallback;
   }
+  // Photos are kept in memory after the first read; the table draws every row
+  // and parsing the whole photo store per row made the list slow.
+  let photosCache = null;
   function uploadedPhotos() {
-    try { return JSON.parse(localStorage.getItem(PHOTO_KEY) || "{}"); } catch (e) { return {}; }
+    if (!photosCache) {
+      try { photosCache = JSON.parse(localStorage.getItem(PHOTO_KEY) || "{}"); } catch (e) { photosCache = {}; }
+    }
+    return photosCache;
+  }
+  function savePhotos(photos) {
+    photosCache = photos;
+    localStorage.setItem(PHOTO_KEY, JSON.stringify(photos));
   }
   function photoSrc(s) {
     return uploadedPhotos()[s.id] || "photos/" + s.id + ".jpg";
@@ -178,7 +214,7 @@
         '<td><input type="checkbox" data-sel="' + esc(s.id) + '"' + checked + "></td>" +
         "<td>" + esc(s.id) + "</td>" +
         '<td><span class="thumb"><span>' + esc(initials(s.nameEn)) + "</span>" +
-          '<img alt="" src="' + esc(photoSrc(s)) + '" onerror="this.remove()"></span></td>' +
+          '<img alt="" src="' + esc(photoSrc(s)) + '" loading="lazy" decoding="async" onerror="this.remove()"></span></td>' +
         "<td><div>" + esc(s.nameEn) + '</div><div class="kh sub-line">' + esc(s.nameKh) + "</div></td>" +
         "<td>" + esc(s.sex) + "</td>" +
         "<td>" + esc(gradeText(s)) + "</td>" +
@@ -250,7 +286,7 @@
       drag = null;
       try { d.photo.releasePointerCapture(d.pointerId); } catch (err) { /* already released */ }
       if (cancelled || d.nx === undefined) return applySettings(); // click only, or cancelled: keep saved position
-      const cfg = settings();
+      const cfg = JSON.parse(JSON.stringify(settings()));
       cfg.photo.x = Math.round(d.nx * 10) / 10;
       cfg.photo.y = Math.round(d.ny * 10) / 10;
       saveSettings(cfg);
@@ -315,7 +351,7 @@
 
   // ---------- card settings page ----------
   function openSettings() {
-    state.draft = settings();
+    state.draft = JSON.parse(JSON.stringify(settings())); // copy: the form must not change the saved object until Save
     $("sSchool").value = state.draft.schoolName;
     $("sShort").value = state.draft.shortName;
     $("sYear").value = state.draft.year;
@@ -325,6 +361,7 @@
     $("sFont").value = state.draft.font;
     $("sAlign").value = state.draft.align;
     fillPhotoFields(state.draft.photo);
+    fillScaleFields(state.draft.scale);
     updateFontPreview();
     $("sNote").textContent = "";
     renderUploadPreviews();
@@ -356,6 +393,7 @@
       y: clampNum($("sPhotoY").value, -20, 20, DEFAULTS.photo.y),
       side: $("sPhotoSide").value === "left" ? "left" : "right",
     };
+    d.scale = readScale();
     return d;
   }
 
@@ -514,7 +552,7 @@
       const photos = uploadedPhotos();
       if (state.entryPhoto) photos[padded] = state.entryPhoto;
       else delete photos[padded];
-      localStorage.setItem(PHOTO_KEY, JSON.stringify(photos));
+      savePhotos(photos);
     }
     const e = entries();
     e.overrides[padded] = rec;
@@ -615,7 +653,7 @@
         const dataUrl = await resizePhoto(file);
         const photos = uploadedPhotos();
         photos[state.current.id] = dataUrl;
-        localStorage.setItem(PHOTO_KEY, JSON.stringify(photos));
+        savePhotos(photos);
         openCard(state.current.id);
         render();
       } catch (err) {
@@ -628,7 +666,7 @@
       if (!state.current) return;
       const photos = uploadedPhotos();
       delete photos[state.current.id];
-      localStorage.setItem(PHOTO_KEY, JSON.stringify(photos));
+      savePhotos(photos);
       openCard(state.current.id);
       render();
     });
@@ -653,6 +691,7 @@
         $(id).value = DEFAULTS[key];
       });
       fillPhotoFields(DEFAULTS.photo);
+      fillScaleFields(DEFAULTS.scale);
       updateFontPreview();
       renderUploadPreviews();
     });
