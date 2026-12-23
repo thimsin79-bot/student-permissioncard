@@ -140,12 +140,12 @@ code { background: #eef2f7; padding: 1px 5px; border-radius: 4px; }
 .en-line { font-size: 6.9pt; font-weight: 400; line-height: 1.5; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .titles b { font-weight: 700; }
 
-.details { margin-top: 1.4mm; font-size: 6.6pt; line-height: 1.6; }
-.details div { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.details { margin-top: 1.4mm; font-size: 6.4pt; line-height: 1.55; }
+.details div { white-space: normal; overflow-wrap: anywhere; }
 .details b { font-weight: 700; }
 
 .pledge { margin: 1.4mm 0 0; font-size: 6pt; line-height: 1.3; font-weight: 700; }
-.sign { margin-top: auto; align-self: flex-start; width: 42mm; text-align: center; font-size: 6.4pt; line-height: 1.25; display: flex; flex-direction: column; align-items: center; }
+.sign { margin-top: auto; align-self: flex-start; width: 42mm; text-align: center; font-size: 6.4pt; line-height: 1.25; display: flex; flex-direction: column; align-items: center; margin-bottom: 0.8mm; }
 .sign .sig { display: block; height: 9mm; width: auto; max-width: 40mm; margin-bottom: -1.5mm; object-fit: contain; }
 .sign .line { display: block; width: 100%; border-top: 0.25mm solid #000; margin-bottom: .6mm; height: 0; }
 .sign b { font-weight: 700; font-size: 6.6pt; }
@@ -195,7 +195,7 @@ code { background: #eef2f7; padding: 1px 5px; border-radius: 4px; }
 .card .details { grid-area: details; margin-top: 1mm; }
 .card .pledge { grid-area: pledge; }
 .card .sign { grid-area: sign; align-self: end; margin-top: 0; justify-self: center; }
-.card .photo { grid-area: photo; align-self: start; justify-self: end; margin: 1mm 0 1.5mm; border: 0.3mm solid #8a949e; box-sizing: border-box; }
+.card .photo { grid-area: photo; align-self: end; justify-self: end; margin: 0 0 0.8mm; border: 0.3mm solid #8a949e; box-sizing: border-box; }
 .card-main.photo-left .photo { justify-self: start; }
 .card-main.photo-left .logo { justify-self: end; }
 .card-main.photo-left .sign { justify-self: center; }
