@@ -4,9 +4,24 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Student ID Cards · Vehicle Permission</title>
-  <link rel="stylesheet" href="styles.css?v=6">
+  <script>document.documentElement.classList.add("locked");</script>
+  <link rel="stylesheet" href="styles.css?v=8">
 </head>
 <body>
+  <!-- Sign-in screen -->
+  <div id="authGate" class="auth-gate">
+    <form class="auth-card" id="authForm" autocomplete="on">
+      <div class="auth-brand">Student ID Cards<small>Vehicle permission</small></div>
+      <h2 id="authTitle">Sign in</h2>
+      <p class="hint small" id="authIntro"></p>
+      <label>Username<input id="authUser" type="text" autocomplete="username" required></label>
+      <label>Password<input id="authPass" type="password" autocomplete="current-password" required></label>
+      <label id="authConfirmWrap" hidden>Confirm password<input id="authPass2" type="password" autocomplete="new-password"></label>
+      <p class="auth-err" id="authErr"></p>
+      <button class="btn primary" id="authBtn" type="submit">Sign in</button>
+    </form>
+  </div>
+
   <div class="layout">
   <aside class="sidebar">
     <div class="brand">Student ID Cards<small>Vehicle permission</small></div>
@@ -14,6 +29,7 @@
     <div class="side-label">Views</div>
     <button id="btnViewDash" class="side-btn">Dashboard</button>
     <button id="btnViewList" class="side-btn">Student list</button>
+    <button id="btnViewLog" class="side-btn">Activity log</button>
 
     <div class="side-label">Students</div>
     <button id="btnAdd" class="side-btn">+ Add student</button>
@@ -35,10 +51,34 @@
     <label class="side-btn">Import entries (JSON)<input type="file" id="eImport" accept="application/json" hidden></label>
     <button id="eResetAll" class="side-btn">Reset manual entries</button>
     <p id="backupNote" class="side-note"></p>
+
+    <div class="side-label">Account</div>
+    <p id="whoami" class="side-note"></p>
+    <button id="btnLogout" class="side-btn">Log out</button>
   </aside>
 
   <main class="main">
   <section id="dashboard" class="dash"></section>
+
+  <section id="logView" class="dash" hidden>
+    <div class="dash-head">
+      <h2>Activity log</h2>
+      <span class="hint small" id="logCount"></span>
+    </div>
+    <div class="log-tools">
+      <select id="logFilter"></select>
+      <input id="logSearch" type="search" placeholder="Search details…">
+      <button class="btn ghost" id="logCsv">Export CSV</button>
+      <button class="btn danger" id="logClear">Clear log</button>
+    </div>
+    <div class="report-body">
+      <table class="rep">
+        <thead><tr><th>Time</th><th>Type</th><th>Details</th></tr></thead>
+        <tbody id="logRows"></tbody>
+      </table>
+    </div>
+    <p class="hint small">Records card prints, students added, edited or deleted, imports, resets and settings changes in this browser.</p>
+  </section>
   <div class="app">
     <header class="topbar">
       <div>
@@ -265,9 +305,11 @@
   <div id="print-area"></div>
   <div id="report-print"></div>
 
+  <script src="login.js?v=1"></script>
   <script src="data/students.js"></script>
-  <script src="app.js?v=6"></script>
+  <script src="app.js?v=7"></script>
   <script src="reports.js?v=5"></script>
-  <script src="dashboard.js?v=5"></script>
+  <script src="dashboard.js?v=6"></script>
+  <script src="log.js?v=1"></script>
 </body>
 </html>

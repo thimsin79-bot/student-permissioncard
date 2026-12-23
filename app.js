@@ -314,6 +314,18 @@
   }
 
   // ---------- printing & export ----------
+  // Activity log: newest first, capped at 1000 entries. Types: print, add, edit, delete, import, reset, settings.
+  const LOG_KEY = "sid-log";
+  function activityLog() {
+    try { return JSON.parse(localStorage.getItem(LOG_KEY) || "[]"); } catch (e) { return []; }
+  }
+  function logEvent(type, text) {
+    const list = activityLog();
+    list.unshift({ at: new Date().toISOString(), type: type, text: text });
+    localStorage.setItem(LOG_KEY, JSON.stringify(list.slice(0, 1000)));
+  }
+  function clearLog() { localStorage.setItem(LOG_KEY, "[]"); }
+
   function printLog() {
     try { return JSON.parse(localStorage.getItem(PRINT_KEY) || "{}"); } catch (e) { return {}; }
   }
@@ -328,6 +340,9 @@
   function printCards(list) {
     if (!list.length) return;
     recordPrints(list);
+    const ids = list.map((s) => s.id);
+    logEvent("print", "Printed " + list.length + " card" + (list.length === 1 ? "" : "s") + ": ID " +
+      ids.slice(0, 10).join(", ") + (ids.length > 10 ? " … (+" + (ids.length - 10) + ")" : ""));
     $("print-area").innerHTML = list.map(cardHTML).join("");
     setTimeout(() => window.print(), 150); // let images paint first
   }
@@ -446,6 +461,7 @@
     e.overrides[padded] = rec;
     e.deleted = e.deleted.filter((x) => x !== padded);
     saveEntries(e);
+    logEvent(isNew ? "add" : "edit", (isNew ? "Added" : "Edited") + " student " + padded + " (" + nameEn + ")");
     afterRosterChange();
     closeEntry();
   }
@@ -457,6 +473,7 @@
     delete e.overrides[state.editing];
     if (BASE.some((s) => s.id === state.editing) && !e.deleted.includes(state.editing)) e.deleted.push(state.editing);
     saveEntries(e);
+    logEvent("delete", "Deleted student " + state.editing);
     state.selected.delete(state.editing);
     afterRosterChange();
     closeEntry();
@@ -486,6 +503,7 @@
         if (!data || typeof data.overrides !== "object" || !Array.isArray(data.deleted)) throw new Error("bad");
         saveEntries({ overrides: data.overrides, deleted: data.deleted });
         afterRosterChange();
+        logEvent("import", "Imported entries: " + Object.keys(data.overrides).length + " student records, " + data.deleted.length + " deletions");
         $("backupNote").textContent = "Imported " + Object.keys(data.overrides).length + " entries and " + data.deleted.length + " deletions.";
       } catch (err) {
         $("backupNote").textContent = "That file is not a valid entries backup.";
@@ -563,6 +581,7 @@
     $("settings").addEventListener("click", (e) => { if (e.target.id === "settings") closeSettings(); });
     $("sSave").addEventListener("click", () => {
       saveSettings(readSettingsForm());
+      logEvent("settings", "Card settings saved");
       $("year").textContent = settings().year;
       closeSettings();
       render();
@@ -630,6 +649,7 @@
     $("eResetAll").addEventListener("click", () => {
       if (!confirm("Remove ALL manual entries (added, edited and deleted students) and go back to the Excel roster?")) return;
       saveEntries({ overrides: {}, deleted: [] });
+      logEvent("reset", "Reset all manual entries");
       afterRosterChange();
       closeEntry();
     });
@@ -639,7 +659,12 @@
   }
 
   // read-only hook for reports.js
-  window.SID = { roster: () => ROSTER.slice(), printLog: () => printLog() };
+  window.SID = {
+    roster: () => ROSTER.slice(),
+    printLog: () => printLog(),
+    activityLog: () => activityLog(),
+    clearLog: () => clearLog(),
+  };
 
   init();
 })();

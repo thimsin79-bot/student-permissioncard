@@ -146,17 +146,23 @@
   }
 
   // ---------- views ----------
+  // views: "dash" | "list" | "log"
   function showView(name) {
     const dash = $("dashboard");
     const list = document.querySelector(".app");
+    const log = $("logView");
     dash.hidden = name !== "dash";
-    list.hidden = name === "dash";
+    list.hidden = name !== "list";
+    log.hidden = name !== "log";
     $("btnViewDash").classList.toggle("active", name === "dash");
-    $("btnViewList").classList.toggle("active", name !== "dash");
+    $("btnViewList").classList.toggle("active", name === "list");
+    $("btnViewLog").classList.toggle("active", name === "log");
     if (name === "dash") render();
+    if (name === "log" && window.SID && window.SID.renderLog) window.SID.renderLog();
   }
 
   $("btnViewDash").addEventListener("click", () => showView("dash"));
   $("btnViewList").addEventListener("click", () => showView("list"));
+  $("btnViewLog").addEventListener("click", () => showView("log"));
   showView("dash");
 })();
