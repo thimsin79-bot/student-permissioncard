@@ -1,7 +1,8 @@
 (function () {
   "use strict";
 
-  const BASE = window.STUDENT_DATA.students;   // roster exported from the Excel file
+  // Roster exported from the Excel file. Missing on the public deployment (no student data there): start empty.
+  const BASE = (window.STUDENT_DATA && window.STUDENT_DATA.students) || [];
   const ENTRY_KEY = "sid-entries";              // manual entries: {overrides: {id: record}, deleted: [id]}
   let ROSTER = [];                              // BASE + manual entries, rebuilt by refreshRoster()
 
