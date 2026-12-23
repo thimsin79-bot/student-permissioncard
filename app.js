@@ -56,6 +56,8 @@
     logo: "",        // data URL; empty = use assets/logo.png
     signature: "",   // data URL; empty = use assets/signature.png
     stamp: "",       // school stamp image (data URL); empty = no stamp on the card
+    stampLayer: "front",   // "front" = in front of text, "behind" = behind text
+    stampLocked: false,    // true = position fixed on the card (cannot be moved in the card editor)
   };
   const SCALE_FIELDS = { logo: "sScaleLogo", titles: "sScaleTitles", details: "sScaleDetails", pledge: "sScalePledge", sign: "sScaleSign", photo: "sScalePhoto", stamp: "sScaleStamp" };
 
@@ -167,8 +169,11 @@
     const sigSrc = cfg.signature || "assets/signature.png";
     const plate = s.plate ? '<div data-part="plate">Plate: <b>' + esc(s.plate) + "</b></div>" : "";
     const stamp = s.allowed ? "" : '<div class="stamp">NOT ALLOWED</div>';
+    // Fixed stamps keep their saved position but leave out data-part, so the card editor cannot select or move them.
     const schoolStamp = cfg.stamp
-      ? '<img class="school-stamp" data-part="stamp" alt="" src="' + esc(cfg.stamp) + '" onerror="this.remove()">'
+      ? '<img class="school-stamp ' + (cfg.stampLayer === "behind" ? "behind" : "front") + '"' +
+        (cfg.stampLocked ? "" : ' data-part="stamp"') +
+        ' alt="" src="' + esc(cfg.stamp) + '" onerror="this.remove()">'
       : "";
     return (
       '<article class="card' + (s.allowed ? "" : " blocked") + '">' +
@@ -273,6 +278,10 @@
     const sel = new Set();
     let drag = null;
     const MARGIN_MM = 1; // parts must stay this far inside the card edge (just inside the 0.6 mm border)
+    // How far a part may be moved from its default spot. Set to the card size so any part, including the stamp,
+    // can reach any spot. groupInside() still stops a part from leaving the card.
+    const OFFSET_MAX_X = 85; // mm (card is 85.6 mm wide)
+    const OFFSET_MAX_Y = 58; // mm (card is 58 mm tall)
     const DEFAULT_HINT = ""; // no hint text when nothing is selected
 
     const cardEl = () => box.querySelector(".card");
@@ -331,8 +340,8 @@
       keys.forEach((k) => {
         before[k] = baseOffset(k);
         next[k] = {
-          x: clampNum(before[k].x + dxMm, -20, 20, before[k].x),
-          y: clampNum(before[k].y + dyMm, -20, 20, before[k].y),
+          x: clampNum(before[k].x + dxMm, -OFFSET_MAX_X, OFFSET_MAX_X, before[k].x),
+          y: clampNum(before[k].y + dyMm, -OFFSET_MAX_Y, OFFSET_MAX_Y, before[k].y),
         };
         showOffset(k, next[k]);
       });
@@ -403,8 +412,8 @@
       drag.keys.forEach((k) => {
         const b = drag.base[k];
         const p = {
-          x: clampNum(b.x + dx * drag.mmPerPx, -20, 20, b.x),
-          y: clampNum(b.y + dy * drag.mmPerPx, -20, 20, b.y),
+          x: clampNum(b.x + dx * drag.mmPerPx, -OFFSET_MAX_X, OFFSET_MAX_X, b.x),
+          y: clampNum(b.y + dy * drag.mmPerPx, -OFFSET_MAX_Y, OFFSET_MAX_Y, b.y),
         };
         drag.result[k] = p;
         showOffset(k, p);
@@ -510,6 +519,8 @@
     $("sLoginSub").value = state.draft.loginText.subtitle;
     $("sLoginSignIn").value = state.draft.loginText.signIn;
     $("sLoginIntro").value = state.draft.loginText.intro;
+    $("sStampLayer").value = state.draft.stampLayer === "behind" ? "behind" : "front";
+    $("sStampLock").value = state.draft.stampLocked ? "fixed" : "move";
     $("sFont").value = state.draft.font;
     $("sAlign").value = state.draft.align;
     fillPhotoFields(state.draft.photo);
@@ -543,6 +554,8 @@
       signIn: $("sLoginSignIn").value.trim() || DEFAULTS.loginText.signIn,
       intro: $("sLoginIntro").value.trim() || DEFAULTS.loginText.intro,
     };
+    d.stampLayer = $("sStampLayer").value === "behind" ? "behind" : "front";
+    d.stampLocked = $("sStampLock").value === "fixed";
     d.font = $("sFont").value || DEFAULTS.font;
     d.align = ["left", "center", "right"].includes($("sAlign").value) ? $("sAlign").value : DEFAULTS.align;
     d.photo = {
@@ -983,6 +996,8 @@
       $("sLoginSub").value = DEFAULTS.loginText.subtitle;
       $("sLoginSignIn").value = DEFAULTS.loginText.signIn;
       $("sLoginIntro").value = DEFAULTS.loginText.intro;
+      $("sStampLayer").value = DEFAULTS.stampLayer;
+      $("sStampLock").value = "move";
       fillPhotoFields(DEFAULTS.photo);
       fillScaleFields(DEFAULTS.scale);
       updateFontPreview();

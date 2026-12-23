@@ -221,9 +221,14 @@ code { background: #eef2f7; padding: 1px 5px; border-radius: 4px; }
 .card [data-part="permit"] { transform: translate(var(--o-permit-x, 0mm), var(--o-permit-y, 0mm)); zoom: var(--s-permit, 1); }
 .card [data-part="plate"] { transform: translate(var(--o-plate-x, 0mm), var(--o-plate-y, 0mm)); zoom: var(--s-plate, 1); }
 
+/* Stamp layer: "front" sits over the text, "behind" sits under it (card text is stacked above the stamp). */
+.card-main { position: relative; z-index: 1; }
+.card .school-stamp.front { z-index: 2; }
+.card .school-stamp.behind { z-index: 0; }
+
 /* School stamp image: placed over the card, multiply blend hides a white background. */
 .card .school-stamp {
-  position: absolute; left: 0; bottom: 0; width: 13mm; max-height: 13mm; object-fit: contain;
+  position: absolute; left: 1.5mm; bottom: 1.5mm; width: 13mm; max-height: 13mm; object-fit: contain;
   mix-blend-mode: multiply; opacity: .92; pointer-events: auto;
   transform: translate(var(--o-stamp-x, 0mm), var(--o-stamp-y, 0mm)); zoom: var(--s-stamp, 1);
 }

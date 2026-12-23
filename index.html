@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Student ID Cards · Vehicle Permission</title>
   <script>document.documentElement.classList.add("locked");</script>
-  <link rel="stylesheet" href="styles.css?v=23">
+  <link rel="stylesheet" href="styles.css?v=25">
 </head>
 <body>
   <!-- Sign-in screen -->
@@ -302,6 +302,12 @@
             <button class="btn ghost" id="rStamp">Remove</button>
           </div>
         </div>
+        <label>Stamp layer
+          <select id="sStampLayer"><option value="front">In front of text</option><option value="behind">Behind text</option></select>
+        </label>
+        <label>Stamp position
+          <select id="sStampLock"><option value="move">Move with the card editor</option><option value="fixed">Fix position on card</option></select>
+        </label>
       </div>
       <p class="hint small">Logo and signature are saved in this browser. Upload a PNG with a transparent background for best results.</p>
       <div class="modal-btns">
@@ -338,7 +344,7 @@
 
   <script src="login.js?v=3"></script>
   <script src="data/students.js"></script>
-  <script src="app.js?v=24"></script>
+  <script src="app.js?v=27"></script>
   <script src="reports.js?v=5"></script>
   <script src="dashboard.js?v=6"></script>
   <script src="log.js?v=1"></script>
