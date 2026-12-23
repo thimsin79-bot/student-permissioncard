@@ -273,7 +273,7 @@
     const sel = new Set();
     let drag = null;
     const MARGIN_MM = 1; // parts must stay this far inside the card edge (just inside the 0.6 mm border)
-    const DEFAULT_HINT = "Click a part to select it · Shift+click adds · Ctrl+A selects all · Arrow keys move (Shift = bigger step) · + / − resize";
+    const DEFAULT_HINT = ""; // no hint text when nothing is selected
 
     const cardEl = () => box.querySelector(".card");
     const partEl = (key) => box.querySelector('.card [data-part="' + key + '"]');
@@ -773,23 +773,6 @@
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   }
 
-  function importEntries(file) {
-    const reader = new FileReader();
-    reader.onload = () => {
-      try {
-        const data = JSON.parse(reader.result);
-        if (!data || typeof data.overrides !== "object" || !Array.isArray(data.deleted)) throw new Error("bad");
-        saveEntries({ overrides: data.overrides, deleted: data.deleted });
-        afterRosterChange();
-        logEvent("import", "Imported entries: " + Object.keys(data.overrides).length + " student records, " + data.deleted.length + " deletions");
-        $("backupNote").textContent = "Imported " + Object.keys(data.overrides).length + " entries and " + data.deleted.length + " deletions.";
-      } catch (err) {
-        $("backupNote").textContent = "That file is not a valid entries backup.";
-      }
-    };
-    reader.readAsText(file);
-  }
-
   // ---------- CSV import (Excel: File > Save As > CSV UTF-8) ----------
   const CSV_HEADERS = {
     id: "id", admission: "admission", admissionno: "admission", nameen: "nameEn", name: "nameEn",
@@ -1061,7 +1044,6 @@
     $("eCancel").addEventListener("click", closeEntry);
     $("entry").addEventListener("click", (e) => { if (e.target.id === "entry") closeEntry(); });
     $("eExport").addEventListener("click", exportEntries);
-    $("eImport").addEventListener("change", (e) => { if (e.target.files[0]) importEntries(e.target.files[0]); e.target.value = ""; });
     $("eImportCsv").addEventListener("change", (e) => { if (e.target.files[0]) importCsv(e.target.files[0]); e.target.value = ""; });
     $("eResetAll").addEventListener("click", () => {
       if (!confirm("Remove ALL manual entries (added, edited and deleted students) and go back to the Excel roster?")) return;
