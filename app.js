@@ -1060,6 +1060,14 @@
       saveSettings(JSON.parse(JSON.stringify(settings())));
       $("mNote").textContent = "Card layout saved.";
     });
+    $("mApplyAll").addEventListener("click", () => {
+      // Card layout is shared by every card, so saving it applies it to all of them.
+      saveSettings(JSON.parse(JSON.stringify(settings())));
+      const id = state.current && state.current.id;
+      if (id) openCard(id); // redraw this preview with the saved layout
+      render();             // refresh the student list
+      $("mNote").textContent = "Layout applied to all " + ROSTER.length + " cards.";
+    });
     $("mFile").addEventListener("change", async (e) => {
       const file = e.target.files[0];
       if (!file || !state.current) return;
