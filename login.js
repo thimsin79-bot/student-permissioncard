@@ -70,6 +70,7 @@
       setupMode = false;
       setMode();
       unlockScreen(data.user);
+      window.dispatchEvent(new Event("sid-signed-in")); // app loads the student list from the database
     } catch (err) {
       $("authErr").textContent = err.message;
       $("authPass").value = "";

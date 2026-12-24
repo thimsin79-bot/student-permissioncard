@@ -13,7 +13,10 @@
     } catch (err) { return { overrides: {}, deleted: [] }; }
   }
   function saveEntries(e) { localStorage.setItem(ENTRY_KEY, JSON.stringify(e)); }
+  // Students from the database, loaded after sign-in. null = use this browser's copy (not signed in or offline).
+  let SERVER_ROSTER = null;
   function buildRoster() {
+    if (SERVER_ROSTER) return SERVER_ROSTER.slice().sort((a, b) => a.id.localeCompare(b.id));
     const e = entries();
     const deleted = new Set(e.deleted);
     const baseIds = new Set(BASE.map((s) => s.id));
@@ -24,6 +27,49 @@
     return list.sort((a, b) => a.id.localeCompare(b.id));
   }
   function refreshRoster() { ROSTER = buildRoster(); }
+
+  // ---------- student list in the database ----------
+  function toRecord(s) {
+    return Object.assign({}, s, {
+      no: parseInt(s.id, 10),
+      permissionRaw: s.permission,
+      sexKh: s.sexKh || (s.sex === "Male" ? "ប្រុស" : "ស្រី"),
+      dropOutInOldSheet: false,
+    });
+  }
+  async function loadServerRoster() {
+    try {
+      const res = await fetch("/api/students", { credentials: "same-origin" });
+      if (!res.ok) return false;
+      SERVER_ROSTER = (await res.json()).map(toRecord);
+      afterRosterChange();
+      return true;
+    } catch (err) {
+      return false;
+    }
+  }
+  async function serverRequest(method, url, body) {
+    const res = await fetch(url, {
+      method,
+      headers: body ? { "Content-Type": "application/json" } : {},
+      body: body ? JSON.stringify(body) : undefined,
+      credentials: "same-origin",
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || "The database did not save the change.");
+    return data;
+  }
+  async function saveStudentToServer(rec, isNew) {
+    await serverRequest("POST", "/api/students", rec);
+    logEvent(isNew ? "add" : "edit", (isNew ? "Added" : "Edited") + " student " + rec.id + " (" + rec.nameEn + ")");
+    await loadServerRoster();
+  }
+  async function deleteStudentFromServer(id) {
+    await serverRequest("DELETE", "/api/students?id=" + encodeURIComponent(id));
+    logEvent("delete", "Deleted student " + id);
+    state.selected.delete(id);
+    await loadServerRoster();
+  }
   const PHOTO_KEY = "sid-photos";        // uploaded student photos (data URLs), keyed by student ID
   const SETTINGS_KEY = "sid-settings";   // card settings: text fields + uploaded logo/signature
   const PRINT_KEY = "sid-print-log";            // {id: [ISO time of each card print]}
@@ -750,6 +796,13 @@
       else delete photos[padded];
       savePhotos(photos);
     }
+    if (SERVER_ROSTER) {
+      $("eNote").textContent = "Saving…";
+      saveStudentToServer(rec, isNew)
+        .then(() => closeEntry())
+        .catch((err) => { $("eNote").textContent = err.message; });
+      return;
+    }
     const e = entries();
     e.overrides[padded] = rec;
     e.deleted = e.deleted.filter((x) => x !== padded);
@@ -761,6 +814,11 @@
 
   function deleteEntry() {
     if (!state.editing) return;
+    if (SERVER_ROSTER) {
+      if (!confirm("Delete student ID " + state.editing + " from the database? This cannot be undone.")) return;
+      deleteStudentFromServer(state.editing).then(() => closeEntry()).catch((err) => { $("eNote").textContent = err.message; });
+      return;
+    }
     if (!confirm("Delete student ID " + state.editing + " from the list? You can restore it with Reset all manual entries.")) return;
     const e = entries();
     delete e.overrides[state.editing];
@@ -837,6 +895,7 @@
     let maxId = ROSTER.reduce((m, s) => Math.max(m, parseInt(s.id, 10) || 0), 0);
     const perms = Object.keys(PERM_CLASS);
     const added = [];
+    const recs = [];
     const problems = [];
 
     rows.slice(1).forEach((r, n) => {
@@ -887,22 +946,33 @@
       e.overrides[id] = rec;
       e.deleted = e.deleted.filter((x) => x !== id);
       added.push(id);
+      recs.push(rec);
     });
 
-    if (added.length) { saveEntries(e); afterRosterChange(); }
-    return { added: added.length, problems };
+    if (added.length && !SERVER_ROSTER) { saveEntries(e); afterRosterChange(); }
+    return { added: added.length, problems, recs };
   }
 
   function importCsv(file) {
     const reader = new FileReader();
-    reader.onload = () => {
+    reader.onload = async () => {
       const result = importCsvText(String(reader.result || ""));
       if (result.error) { $("backupNote").textContent = result.error; return; }
-      logEvent("import", "Imported " + result.added + " students from CSV" + (result.problems.length ? ", skipped " + result.problems.length : ""));
-      const skipped = result.problems.length
-        ? " Skipped " + result.problems.length + ": " + result.problems.slice(0, 5).join(" ") + (result.problems.length > 5 ? " …" : "")
-        : "";
-      $("backupNote").textContent = "Imported " + result.added + " students from CSV." + skipped;
+      let added = result.added;
+      let saveProblems = [];
+      if (SERVER_ROSTER) {
+        // Save each new student to the database. Stop at the first error so nothing is half-saved silently.
+        added = 0;
+        for (const rec of result.recs) {
+          try { await serverRequest("POST", "/api/students", rec); added++; }
+          catch (err) { saveProblems.push("ID " + rec.id + ": " + err.message); break; }
+        }
+        await loadServerRoster();
+      }
+      logEvent("import", "Imported " + added + " students from CSV" + (result.problems.length ? ", skipped " + result.problems.length : ""));
+      const skipped = result.problems.concat(saveProblems);
+      $("backupNote").textContent = "Imported " + added + " students from CSV." +
+        (skipped.length ? " Skipped " + skipped.length + ": " + skipped.slice(0, 5).join(" ") + (skipped.length > 5 ? " …" : "") : "");
     };
     reader.readAsText(file, "utf-8");
   }
@@ -914,6 +984,8 @@
 
     refreshRoster();
     fillGradeOptions();
+    loadServerRoster(); // uses the database list when signed in
+    window.addEventListener("sid-signed-in", loadServerRoster);
 
     const bind = (id, key) => $(id).addEventListener("change", (e) => { state[key] = e.target.value; render(); });
     bind("fGrade", "grade"); bind("fPerm", "perm"); bind("fStatus", "status"); bind("fSex", "sex");
