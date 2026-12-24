@@ -109,7 +109,7 @@
   // Allowed size range in % for each part. The stamp can be made much smaller or larger to fit the need.
   const SCALE_RANGE = (k) => (k === "stamp" ? [10, 300] : [50, 150]);
 
-  const state = { q: "", grade: "", perm: "", status: "", sex: "", selected: new Set(), current: null, draft: null };
+  const state = { q: "", grade: "", perm: "", status: "", sex: "", selected: new Set(), current: null, draft: null, page: 1, pageSize: 25, filterKey: "" };
   const $ = (id) => document.getElementById(id);
 
   // ---------- helpers ----------
@@ -299,20 +299,41 @@
         '<td><span class="perm ' + (PERM_CLASS[s.permission] || "other") + '">' + esc(s.permission) + "</span></td>" +
         "<td>" + esc(s.plate || "—") + "</td>" +
         "<td>" + status + plateNote + "</td>" +
+        '<td><button class="btn ghost del-btn" data-del="' + esc(s.id) + '">Delete</button></td>' +
       "</tr>"
     );
   }
 
   function render() {
-    const list = shown();
-    $("rows").innerHTML = list.map(rowHTML).join("");
-    $("count").textContent = "Showing " + list.length + " of " + ROSTER.length + " students";
+    const all = shown(); // every student that matches the filters
+    // Going back to page 1 whenever a filter changes
+    const filterKey = [state.q, state.grade, state.perm, state.status, state.sex].join("|");
+    if (filterKey !== state.filterKey) { state.page = 1; state.filterKey = filterKey; }
+    const pages = Math.max(1, Math.ceil(all.length / state.pageSize));
+    state.page = Math.min(Math.max(1, state.page), pages);
+    const start = (state.page - 1) * state.pageSize;
+    const onPage = all.slice(start, start + state.pageSize);
+    $("rows").innerHTML = onPage.map(rowHTML).join("");
+    $("count").textContent = "Showing " + all.length + " of " + ROSTER.length + " students";
+    renderPager(pages, all.length);
     const selCount = state.selected.size;
     $("btnPrintSel").disabled = selCount === 0;
     $("btnPrintSel").textContent = "Print selected cards" + (selCount ? " (" + selCount + ")" : "");
-    $("btnPrintAll").disabled = list.length === 0;
-    $("btnPrintAll").textContent = "Print all shown (" + list.length + ")";
-    $("selAll").checked = list.length > 0 && list.every((s) => state.selected.has(s.id));
+    $("btnPrintAll").disabled = all.length === 0;
+    $("btnPrintAll").textContent = "Print all shown (" + all.length + ")";
+    $("selAll").checked = onPage.length > 0 && onPage.every((s) => state.selected.has(s.id));
+  }
+
+  function renderPager(pages, total) {
+    const el = $("pager");
+    el.hidden = total === 0;
+    el.innerHTML =
+      '<button class="btn ghost" data-page="' + (state.page - 1) + '"' + (state.page <= 1 ? " disabled" : "") + ">‹ Prev</button>" +
+      "<span>Page " + state.page + " of " + pages + "</span>" +
+      '<button class="btn ghost" data-page="' + (state.page + 1) + '"' + (state.page >= pages ? " disabled" : "") + ">Next ›</button>" +
+      '<label class="pager-size">Rows per page <select id="pageSize">' +
+      [25, 50, 100].map((n) => "<option" + (n === state.pageSize ? " selected" : "") + ">" + n + "</option>").join("") +
+      "</select></label>";
   }
 
   // ---------- select and move a card part on the card preview ----------
@@ -812,22 +833,29 @@
     closeEntry();
   }
 
-  function deleteEntry() {
-    if (!state.editing) return;
+  // Deletes one student (from the database when signed in, otherwise from this browser's list).
+  // done() runs after a successful delete; onError(err) runs if the database refuses it.
+  function deleteStudent(id, done, onError) {
+    const fail = onError || ((err) => { $("backupNote").textContent = err.message; });
     if (SERVER_ROSTER) {
-      if (!confirm("Delete student ID " + state.editing + " from the database? This cannot be undone.")) return;
-      deleteStudentFromServer(state.editing).then(() => closeEntry()).catch((err) => { $("eNote").textContent = err.message; });
+      if (!confirm("Delete student ID " + id + " from the database? This cannot be undone.")) return;
+      deleteStudentFromServer(id).then(() => { if (done) done(); }).catch(fail);
       return;
     }
-    if (!confirm("Delete student ID " + state.editing + " from the list? You can restore it with Reset all manual entries.")) return;
+    if (!confirm("Delete student ID " + id + " from the list? You can restore it with Reset all manual entries.")) return;
     const e = entries();
-    delete e.overrides[state.editing];
-    if (BASE.some((s) => s.id === state.editing) && !e.deleted.includes(state.editing)) e.deleted.push(state.editing);
+    delete e.overrides[id];
+    if (BASE.some((s) => s.id === id) && !e.deleted.includes(id)) e.deleted.push(id);
     saveEntries(e);
-    logEvent("delete", "Deleted student " + state.editing);
-    state.selected.delete(state.editing);
+    logEvent("delete", "Deleted student " + id);
+    state.selected.delete(id);
     afterRosterChange();
-    closeEntry();
+    if (done) done();
+  }
+
+  function deleteEntry() {
+    if (!state.editing) return;
+    deleteStudent(state.editing, closeEntry, (err) => { $("eNote").textContent = err.message; });
   }
 
   function afterRosterChange() {
@@ -991,9 +1019,19 @@
     bind("fGrade", "grade"); bind("fPerm", "perm"); bind("fStatus", "status"); bind("fSex", "sex");
     $("q").addEventListener("input", (e) => { state.q = e.target.value.trim().toLowerCase(); render(); });
 
+    $("pager").addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-page]");
+      if (btn && !btn.disabled) { state.page = Number(btn.dataset.page); render(); }
+    });
+    $("pager").addEventListener("change", (e) => {
+      if (e.target.id === "pageSize") { state.pageSize = Number(e.target.value); state.page = 1; render(); }
+    });
+
     $("rows").addEventListener("click", (e) => {
       const tr = e.target.closest("tr[data-id]");
       if (!tr) return;
+      const delBtn = e.target.closest("[data-del]");
+      if (delBtn) { deleteStudent(delBtn.dataset.del, null); return; }
       if (e.target.matches('input[type="checkbox"]')) {
         const id = tr.dataset.id;
         e.target.checked ? state.selected.add(id) : state.selected.delete(id);

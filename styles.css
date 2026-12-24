@@ -115,6 +115,16 @@ code { background: #eef2f7; padding: 1px 5px; border-radius: 4px; }
 .modal-info div span { color: var(--muted); display: block; font-size: 11px; }
 .modal-btns { display: flex; gap: 8px; flex-wrap: wrap; }
 
+/* Pagination under the student list */
+.pager { display: flex; align-items: center; justify-content: flex-end; gap: 10px; flex-wrap: wrap; margin: 12px 0; font-size: 13px; color: var(--muted); }
+.pager[hidden] { display: none; }
+.pager .btn { padding: 5px 12px; font-size: 13px; }
+.pager-size select { margin-left: 4px; padding: 4px 6px; border: 1px solid var(--line); border-radius: 6px; font: inherit; }
+
+/* Delete button in the student list */
+.del-btn { padding: 4px 10px; font-size: 12px; color: var(--danger); border-color: var(--danger); }
+.del-btn:hover { background: #fdecec; }
+
 /* Card preview: header, status line, grouped toolbar */
 .modal-box.card-preview { width: min(920px, 100%); padding: 24px 28px; }
 .card-preview-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; }

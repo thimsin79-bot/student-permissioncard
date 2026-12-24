@@ -5,7 +5,7 @@
   "type": "module",
   "description": "Student ID / vehicle permission card app with a Neon Postgres backend",
   "scripts": {
-    "build": "node scripts/build-check.mjs",
+    "build": "node scripts/build-check.mjs && node scripts/bundle.mjs",
     "start": "node --env-file-if-exists=.env.local scripts/serve.mjs",
     "test": "node --env-file-if-exists=.env.local scripts/selftest.mjs",
     "db:schema": "node --env-file-if-exists=.env.local scripts/apply-schema.mjs"
